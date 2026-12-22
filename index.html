@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flashcards - Révision Commandes Linux</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 800px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: linear-gradient(135deg, #2c3e50, #3498db);
+      color: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 1.8rem; margin-bottom: 8px; }
+    header p { opacity: 0.9; }
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      background: rgba(255,255,255,0.2);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+    }
+    .stat strong { font-size: 1.2rem; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #3498db; color: white; }
+    .btn-primary:hover { background: #2980b9; transform: translateY(-1px); }
+    .btn-secondary { background: #ecf0f1; color: #2c3e50; }
+    .btn-secondary:hover { background: #bdc3c7; }
+    .btn-success { background: #27ae60; color: white; }
+    .btn-success:hover { background: #219a52; }
+    .btn-danger { background: #e74c3c; color: white; }
+    .btn-danger:hover { background: #c0392b; }
+    .filter-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .filter-tag {
+      padding: 6px 12px;
+      background: white;
+      border: 2px solid #ecf0f1;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-tag.active, .filter-tag:hover {
+      border-color: #3498db;
+      background: #3498db;
+      color: white;
+    }
+    .flashcard {
+      perspective: 1000px;
+      height: auto;
+      min-height: 420px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 420px;
+      text-align: center;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+      border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+    .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute;
+      width: 100%;
+      min-height: 420px;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 20px;
+      border-radius: 16px;
+      overflow-y: auto;
+    }
+    .flashcard-face > * {
+      width: 100%;
+      max-width: 500px;
+    }
+    .face-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+    .flashcard-front {
+      background: white;
+      border: 2px solid #ecf0f1;
+    }
+    .flashcard-back {
+      background: linear-gradient(135deg, #2c3e50, #3498db);
+      color: white;
+      transform: rotateY(180deg);
+    }
+    .card-category {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #3498db;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: inline-block;
+      padding: 3px 10px;
+      background: rgba(52, 152, 219, 0.1);
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .flashcard-back .card-category {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+    .card-question {
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: #2c3e50;
+      max-width: 100%;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+    .card-answer {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      text-align: center;
+      max-width: 100%;
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .card-answer pre {
+      background: rgba(0,0,0,0.3);
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      text-align: left;
+      margin: 10px 0;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .card-answer code {
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+    }
+    .card-answer ul { margin: 10px 0; padding-left: 20px; }
+    .card-answer li { margin: 5px 0; }
+    .answer-input-wrapper {
+      width: 100%;
+      max-width: 500px;
+      margin-top: auto;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+    .answer-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #ecf0f1;
+      border-radius: 8px;
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      resize: vertical;
+      min-height: 90px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fafafa;
+      box-sizing: border-box;
+    }
+    .answer-input:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+      background: white;
+    }
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      max-width: 500px;
+      flex-shrink: 0;
+    }
+    .btn-action {
+      padding: 11px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 150px;
+      flex: 1;
+      max-width: 200px;
+    }
+    .btn-action:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-success.btn-action { background: #27ae60; color: white; }
+    .btn-success.btn-action:hover:not(:disabled) { background: #219a52; transform: translateY(-1px); }
+    .btn-danger.btn-action { background: #e74c3c; color: white; }
+    .btn-danger.btn-action:hover:not(:disabled) { background: #c0392b; transform: translateY(-1px); }
+    .user-answer-section {
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .user-answer-section h4 {
+      font-size: 0.8rem;
+      opacity: 0.9;
+      margin-bottom: 6px;
+    }
+    .user-answer-section pre {
+      margin: 0;
+      padding: 8px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 6px;
+      font-size: 0.75rem;
+      overflow-x: auto;
+    }
+    .nav-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding: 0 10px;
+    }
+    .nav-btn { padding: 12px 24px; font-size: 1rem; }
+    .card-counter { font-size: 1.1rem; font-weight: 600; color: #2c3e50; }
+    .progress-bar {
+      height: 6px;
+      background: #ecf0f1;
+      border-radius: 3px;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3498db, #27ae60);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+    .empty-state { text-align: center; padding: 60px 20px; color: #7f8c8d; }
+    .empty-state h3 { margin-bottom: 10px; color: #2c3e50; }
+    @media (max-width: 600px) {
+      .flashcard { min-height: 380px; }
+      .flashcard-inner { min-height: 380px; }
+      .flashcard-face { min-height: 380px; padding: 20px 16px; }
+      .card-question { font-size: 1rem; }
+      .card-answer pre { font-size: 0.75rem; padding: 10px; }
+      header h1 { font-size: 1.5rem; }
+      .btn-action { padding: 10px 16px; font-size: 0.85rem; min-width: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 Flashcards Linux</h1>
+      <div class="stats">
+        <div class="stat"><strong id="stat-total">0</strong> cartes</div>
+        <div class="stat"><strong id="stat-learned">0</strong> maîtrisées</div>
+        <div class="stat"><strong id="stat-remaining">0</strong> restantes</div>
+      </div>
+    </header>
+
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
+
+    <div class="filter-tags" id="filter-tags"></div>
+
+    <div class="controls">
+      <button class="btn-primary" id="btn-reset">🔄 Réinitialiser</button>
+      <button class="btn-success" id="btn-review-missed">📋 Revoir erreurs</button>
+    </div>
+
+    <div id="flashcard-container"></div>
+
+    <div class="nav-controls">
+      <button class="btn-secondary nav-btn" id="btn-prev" disabled>← Précédent</button>
+      <div class="card-counter"><span id="current-index">0</span> / <span id="total-cards">0</span></div>
+      <button class="btn-secondary nav-btn" id="btn-next" disabled>Suivant →</button>
+    </div>
+  </div>
+
+  <script>
+const CARDS = [
+  // Partie 1 - Sprint Réflexes
+  {q: "Chemin absolu du répertoire courant.", a: "`pwd`\n\n*Affiche le \"Present Working Directory\".*", cat: "Sprint", phase: "Partie 1" },
+  {q: "Liste tout (cachés inclus), droits, taille, date.", a: "`ls -la`\n\n`-a` : inclut les fichiers commençant par `.` (cachés)\n`-l` : format long (droits, propriétaire, taille, date)", cat: "Sprint", phase: "Partie 1" },
+  {q: "Home → puis parent.", a: "`cd ~`  (ou simplement `cd`)\n`cd ..`  # remonter au dossier parent", cat: "Sprint", phase: "Partie 1" },
+  {q: "Dossier `recon` + fichier vide `cibles.txt` dedans.", a: "`mkdir recon`\n`touch recon/cibles.txt`\n\n*Alternative : `mkdir -p recon && touch recon/cibles.txt`*", cat: "Sprint", phase: "Partie 1" },
+  {q: "`cibles.txt` → `targets.txt` → `/tmp/`.", a: "`mv recon/cibles.txt recon/targets.txt`\n`mv recon/targets.txt /tmp/`\n\n*En une commande : `mv recon/cibles.txt /tmp/targets.txt`*", cat: "Sprint", phase: "Partie 1" },
+  {q: "Supprime `récursif` + `force` le dossier `recon`.", a: "`rm -rf recon`\n\n⚠️ Vérifie toujours le chemin avant `rm -rf` !", cat: "Sprint", phase: "Partie 1" },
+  {q: "Affiche `/etc/resolv.conf` + édite-le en console.", a: "`cat /etc/resolv.conf`   # Lecture intégrale\n`nano /etc/resolv.conf`  # Édition en terminal", cat: "Sprint", phase: "Partie 1" },
+
+  // Phase A
+  {q: "Deux commandes pour savoir : qui tu es (UID), et tes groupes.", a: "`whoami`\n`id`\n\n- `whoami` : nom de l'utilisateur actif\n- `id` : uid, gid, et groupes (ex: sudo, wheel)", cat: "Reconnaissance", phase: "Phase A" },
+  {q: "1. Nom d'hôte.\n2. Kernel + architecture (pour kernel exploits).", a: "`hostname`\n`uname -a`\n\n`uname -a` crucial en pentest pour identifier d'éventuels kernel exploits.", cat: "Reconnaissance", phase: "Phase A" },
+  {q: "1. Uptime + charge.\n2. Dispo disque (humain).\n3. RAM dispo (humain).", a: "`uptime`    # temps + load average\n`df -h`     # disk free human-readable\n`free -h`   # RAM + Swap human-readable", cat: "Reconnaissance", phase: "Phase A" },
+
+  // Phase B
+  {q: "`backup.pdf` : vrai PDF ou script déguisé ? Vérifie sans te fier à l'extension.", a: "`file backup.pdf`\n\nExamine les \"magic numbers\" (entêtes binaires) pour déterminer le type réel : `ASCII text`, `ELF executable`, etc.", cat: "Fichiers", phase: "Phase B" },
+  {q: "`/var/log/syslog` (10k lignes) :\n1. Lecture paginée + recherche.\n2. 15 premières lignes.\n3. 25 dernières lignes.\n4. Suivi temps réel sur `/var/log/auth.log`.", a: "`less /var/log/syslog`        # Espace=avancer, /mot=chercher, q=quitter\n`head -n 15 /var/log/syslog`\n`tail -n 25 /var/log/syslog`\n`tail -f /var/log/auth.log`    # -f = follow", cat: "Fichiers", phase: "Phase B" },
+
+  // Phase C
+  {q: "Tu soupçonnes qu'un mot de passe traîne en clair quelque part sous `/var/www/`.\nTrouve-le : cherche `\"password\"` (toutes casse), récursif, sans bruit d'erreurs.", a: "`grep -ri \"password\" /var/www/ 2>/dev/null`\n\n`-r` : récursif\n`-i` : ignore casse\n`2>/dev/null` : redirige stderr vers le trou noir", cat: "Recherche", phase: "Phase C" },
+  {q: "Deux commandes `find` :\n1. Lister tous les fichiers `.conf` du système entier, sans polluer la sortie avec les erreurs d'accès.\n2. Dans l'arborescence courante, ne remonter que les **fichiers réguliers** de plus de **1 Mo**.", a: "`find / -name \"*.conf\" 2>/dev/null`\n`find . -type f -size +1M`", cat: "Recherche", phase: "Phase C" },
+
+  // Phase D
+  {q: "1. Compte les lignes de `adresses.txt`.\n2. Avec un pipe, liste les utilisateurs de `/etc/passwd` dont le shell est `/bin/bash`.", a: "`wc -l adresses.txt`\n`cat /etc/passwd | grep \"/bin/bash\"`\n*Ou direct : `grep \"/bin/bash\" /etc/passwd`*", cat: "Pipes", phase: "Phase D" },
+  {q: "`tokens.txt` : plein de doublons, un seul token unique. Isole-le avec `sort` + `uniq`.", a: "`sort tokens.txt | uniq -u`\n\n- `sort` : trie impérativement (uniq ne compare que lignes consécutives)\n- `uniq -u` : n'affiche que les lignes uniques\n- Bonus : `sort tokens.txt | uniq -c` compte les occurrences", cat: "Pipes", phase: "Phase D" },
+  {q: "Vérifie si `ssh` ou `apache2` tourne. Filtre la liste des processus.", a: "`ps aux | grep ssh`\n`ps aux | grep apache2`\n\n`ps aux` : tous processus de tous utilisateurs\n`| grep` : isole la ligne qui t'intéresse", cat: "Pipes", phase: "Phase D" },
+
+  // Phase E
+  {q: "Commande `chmod` pour chaque cas :\n1. `exploit.sh` : exécutable par le propriétaire.\n2. Script partagé : `rwx` proprio, `r-x` groupe/autres.\n3. Clé SSH `id_rsa` : `rw` proprio seulement.\n4. `dossier_web/` : `755` récursif.", a: "`chmod +x exploit.sh`\n`chmod 755 exploit.sh`   # 7=rwx, 5=r-x, 5=r-x\n`chmod 600 ~/.ssh/id_rsa` # 6=rw-, 0=---, 0=---\n`chmod -R 755 dossier_web/`", cat: "Permissions", phase: "Phase E" },
+  {q: "1. `script.py` → propriétaire `root`.\n2. `/var/www/html/` → `www-data:www-data` récursif.\n3. Affiche le `umask` actuel.", a: "`sudo chown root script.py`\n`sudo chown -R www-data:www-data /var/www/html/`\n`umask`", cat: "Permissions", phase: "Phase E" },
+
+  // Phase F
+  {q: "(Bandit 9→10) `secret/binary_data.bin` : `grep` dit `Binary file matches`.\n1. Vérifie le type réel.\n2. Extrais les chaînes lisibles + filtre celles avec `===`.\n3. Option `grep` pour forcer mode texte.", a: "`file secret/binary_data.bin`\n`strings secret/binary_data.bin | grep \"===\"`\n`grep -a \"===\" secret/binary_data.bin`\n\n- `file` : format réel (data, ELF...)\n- `strings` : suites ≥4 chars imprimables\n- `grep -a` : désactive détection binaire", cat: "Binaires", phase: "Phase F" },
+  {q: "(Bandit 10→11) `secret/encoded.b64` : chaîne aléatoire finissant par `=`. Décode-le (2 méthodes).", a: "`base64 -d secret/encoded.b64`\n`cat secret/encoded.b64 | base64 -d`\n\nBase64 = encodage (pas chiffrement), `=` = padding, `-d` = decode", cat: "Binaires", phase: "Phase F" },
+  {q: "(Bandit 11→12) Fichier en ROT13 (décalage 13). Déchiffre-le.", a: "`cat data.txt | tr 'A-Za-z' 'N-ZA-Mn-za-m'`\n\n`tr` transpose : A→N, B→O... Z→M, a→n... z→m\nROT13 = son propre inverse (2× = original)", cat: "Binaires", phase: "Phase F" },
+  {q: "(Bandit 12→13) `data.txt` = hexdump d'un binaire compressé en chaîne (gzip→bzip2→tar...). Récupère le clair.", a: "`xxd -r data.txt > data.bin`\n\nBOUCLE :\n1. `file data.bin` → type\n2. `mv` avec BONNE extension (.gz, .bz2, rien pour tar)\n3. Décompresseur : `gunzip` / `bunzip2` / `tar -xf`\n4. Retour à 1 jusqu'à `ASCII text`\n5. `cat data`", cat: "Binaires", phase: "Phase F" },
+
+  // Phase G
+  {q: "Service sur `localhost:30000` (TCP brut). Envoie le mot de passe, lis la réponse (même session).", a: "`nc 127.0.0.1 30000`          # interactif\n`cat /etc/bandit_pass/bandit14 | nc 127.0.0.1 30000`  # pipe\n\n`nc` = tuyau TCP transparent\nRetour à la ligne (Entrée) indispensable\nService ferme après 1 échange → même session", cat: "Réseau", phase: "Phase G" },
+  {q: "Service sur `localhost:30001` (TLS). Envoie le mot de passe, option pour cacher le handshake.", a: "`openssl s_client -connect 127.0.0.1:30001 -quiet`\n\n- `openssl s_client` : client TLS générique\n- `-connect hôte:port` : cible\n- `-quiet` : **clé** — supprime cert/handshake, montre seulement réponse\n- Sans `-quiet` : réponse noyée dans logs TLS", cat: "Réseau", phase: "Phase G" },
+
+  // Phase H
+  {q: "Clé `sshkey.private` pour `bandit14` (lisible par ton groupe).\n1. Sécurise-la.\n2. Connecte-toi en `bandit14` depuis **ta machine** (port 2220).\n3. Pourquoi pas depuis le serveur Bandit ?", a: "`chmod 600 ~/Documents/sshkey.private`\n`ssh -i ~/Documents/sshkey.private -p 2220 bandit14@bandit.labs.overthewire.org`\n`cat /etc/bandit_pass/bandit14`\n\n- `chmod 600` : SSH refuse clé lisible par d'autres\n- `-i` : fichier clé privée\n- `-p 2220` : port OverTheWire (≠ `-i` !)\n- OverTheWire bloque connexions depuis localhost\n- Clé privée ne circule JAMAIS sur le réseau (signature locale)", cat: "SSH", phase: "Phase H" },
+];
+
+// État
+let cards = [...CARDS];
+let currentIndex = 0;
+let learned = new Set();
+let missed = new Set();
+let flipped = false;
+let filter = 'all';
+let prevFilter = 'all';
+let userAnswer = '';
+
+const container = document.getElementById('flashcard-container');
+const progressFill = document.getElementById('progress-fill');
+const currentIndexEl = document.getElementById('current-index');
+const totalCardsEl = document.getElementById('total-cards');
+const statTotal = document.getElementById('stat-total');
+const statLearned = document.getElementById('stat-learned');
+const statRemaining = document.getElementById('stat-remaining');
+const filterTags = document.getElementById('filter-tags');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+const btnReset = document.getElementById('btn-reset');
+const btnReviewMissed = document.getElementById('btn-review-missed');
+
+// Catégories uniques
+const categories = [...new Set(CARDS.map(c => c.cat))];
+
+function renderFilters() {
+  filterTags.innerHTML = `
+    <span class="filter-tag ${filter === 'all' ? 'active' : ''}" data-filter="all">Toutes (${CARDS.length})</span>
+    ${categories.map(cat => {
+      const count = CARDS.filter(c => c.cat === cat).length;
+      return `<span class="filter-tag ${filter === cat ? 'active' : ''}" data-filter="${cat}">${cat} (${count})</span>`;
+    }).join('')}
+  `;
+  document.querySelectorAll('.filter-tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      const newFilter = tag.dataset.filter;
+      if (newFilter === filter) return; // Déjà actif → rien
+      filter = newFilter;
+      applyFilter();
+      renderFilters();
+    });
+  });
+}
+
+function applyFilter() {
+  const switchingToAll = filter === 'all' && prevFilter !== 'all';
+  
+  if (filter === 'all') {
+    cards = [...CARDS];
+    // Mélanger seulement si on arrive SUR "Toutes" depuis un autre filtre
+    if (switchingToAll) {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+    }
+  } else {
+    cards = CARDS.filter(c => c.cat === filter);
+  }
+  prevFilter = filter;
+  currentIndex = 0;
+  userAnswer = '';
+  renderCard();
+  updateUI();
+}
+
+function renderCard() {
+  if (cards.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>Aucune carte pour ce filtre</h3>
+        <p>Sélectionne un autre tag ou réinitialise.</p>
+      </div>
+    `;
+    btnPrev.disabled = btnNext.disabled = true;
+    return;
+  }
+  const card = cards[currentIndex];
+  const isLearned = learned.has(card.q);
+  const isMissed = missed.has(card.q);
+  container.innerHTML = `
+    <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard">
+      <div class="flashcard-inner">
+        <div class="flashcard-face flashcard-front">
+          <span class="card-category">${card.phase} — ${card.cat}</span>
+          <div class="face-content">
+            <p class="card-question">${escapeHtml(card.q)}</p>
+            <div class="answer-input-wrapper">
+              <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false">${escapeHtml(userAnswer)}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="flashcard-face flashcard-back">
+          <span class="card-category">${card.phase} — ${card.cat}</span>
+          <div class="face-content">
+            ${userAnswer ? `<div class="user-answer-section">
+              <h4>📝 Ta réponse :</h4>
+              <pre><code>${escapeHtml(userAnswer)}</code></pre>
+            </div>` : ''}
+            <div class="card-answer">${formatAnswer(card.a)}</div>
+            <div class="card-actions">
+              <button class="btn-danger btn-action" data-action="missed" ${isLearned || isMissed ? 'disabled' : ''}>
+                ❌ Pas bon — Rejouer plus tard
+              </button>
+              <button class="btn-success btn-action" data-action="learned" ${isLearned || isMissed ? 'disabled' : ''}>
+                ✅ Bon — Suivante
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  const flashcardEl = document.getElementById('flashcard');
+  const textarea = document.getElementById('answer-input');
+  
+  // Focus input on front
+  if (!flipped && textarea) {
+    setTimeout(() => textarea.focus(), 50);
+  }
+  
+  // Enter to flip (Shift+Enter for newlines)
+  if (textarea) {
+    textarea.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        userAnswer = textarea.value;
+        toggleFlip();
+      } else if (e.key === 'Escape') {
+        textarea.blur();
+      }
+    });
+  }
+  
+  flashcardEl.addEventListener('click', e => {
+    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input')) toggleFlip();
+  });
+  
+  document.querySelectorAll('.btn-action').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const action = btn.dataset.action;
+      if (action === 'learned') markLearned();
+      else if (action === 'missed') markMissed();
+    });
+  });
+  
+  updateUI();
+}
+
+function formatAnswer(text) {
+  return text
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>')
+    .replace(/^(.+)$/, '<p>$1</p>')
+    .replace(/<p>(#{1,6}\s.+)<\/p>/g, '<h4>$1</h4>')
+    .replace(/<p>\- (.+)<\/p>/g, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>)/g, '<ul>$1</ul>')
+    .replace(/<p>\s*<pre>/g, '<pre>')
+    .replace(/<\/pre>\s*<\/p>/g, '</pre>');
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+    .replace(/\n/g, '<br>');
+}
+
+function toggleFlip() {
+  flipped = !flipped;
+  renderCard();
+}
+
+function nextCard() {
+  if (currentIndex < cards.length - 1) {
+    currentIndex++;
+    flipped = false;
+    userAnswer = '';
+    renderCard();
+  }
+}
+
+function prevCard() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    flipped = false;
+    userAnswer = '';
+    renderCard();
+  }
+}
+
+function updateUI() {
+  currentIndexEl.textContent = cards.length ? currentIndex + 1 : 0;
+  totalCardsEl.textContent = cards.length;
+  const pct = cards.length ? ((currentIndex + 1) / cards.length * 100) : 0;
+  progressFill.style.width = `${pct}%`;
+  btnPrev.disabled = currentIndex === 0;
+  btnNext.disabled = currentIndex === cards.length - 1;
+  statTotal.textContent = CARDS.length;
+  statLearned.textContent = learned.size;
+  statRemaining.textContent = CARDS.length - learned.size;
+}
+
+function markLearned() {
+  const card = cards[currentIndex];
+  learned.add(card.q);
+  missed.delete(card.q);
+  userAnswer = '';
+  nextCard();
+}
+
+function markMissed() {
+  const card = cards[currentIndex];
+  missed.add(card.q);
+  learned.delete(card.q);
+  userAnswer = '';
+  nextCard();
+}
+
+function shuffle() {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  currentIndex = 0;
+  flipped = false;
+  userAnswer = '';
+  renderCard();
+}
+
+function reset() {
+  learned.clear();
+  missed.clear();
+  cards = [...CARDS];
+  // Mélanger sur reset (filtre "Toutes")
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  currentIndex = 0;
+  flipped = false;
+  userAnswer = '';
+  filter = 'all';
+  prevFilter = 'all';
+  renderFilters();
+  renderCard();
+}
+
+function reviewMissed() {
+  if (missed.size === 0) {
+    alert('Aucune erreur à revoir ! 🎉');
+    return;
+  }
+  cards = CARDS.filter(c => missed.has(c.q));
+  currentIndex = 0;
+  flipped = false;
+  userAnswer = '';
+  filter = 'missed';
+  renderFilters();
+  renderCard();
+}
+
+// Events
+btnNext.addEventListener('click', nextCard);
+btnPrev.addEventListener('click', prevCard);
+btnReset.addEventListener('click', reset);
+btnReviewMissed.addEventListener('click', reviewMissed);
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  const active = document.activeElement;
+  const isTextInput = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable);
+  
+  // Enter: flip card when on front side (not flipped), even if textarea not focused
+  if (e.key === 'Enter' && !flipped && !isTextInput) {
+    e.preventDefault();
+    toggleFlip();
+    return;
+  }
+  
+  // Other shortcuts: ignore when typing in textarea/input
+  if (isTextInput) return;
+  
+  switch(e.key) {
+    case 'ArrowRight': case ' ': nextCard(); break;
+    case 'ArrowLeft': prevCard(); break;
+    case 'ArrowUp': case 'ArrowDown': toggleFlip(); break;
+    case 'l': case 'L': markLearned(); break;
+    case 'm': case 'M': markMissed(); break;
+  }
+});
+
+// Touch swipe
+let touchStartX = 0;
+container.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive: true});
+container.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) {
+    dx > 0 ? prevCard() : nextCard();
+  }
+}, {passive: true});
+
+// Init
+renderFilters();
+renderCard();
+
+</script>
+</body>
+</html>
