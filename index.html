@@ -538,7 +538,7 @@ function renderCard() {
           <div class="face-content">
             <p class="card-question">${escapeHtml(card.q)}</p>
             <div class="answer-input-wrapper">
-              <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false">${escapeHtml(userAnswer)}</textarea>
+              <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off">${escapeHtml(userAnswer)}</textarea>
             </div>
           </div>
         </div>
