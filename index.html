@@ -98,7 +98,7 @@
       margin-bottom: 20px;
     }
     .flashcard-inner {
-      position: relative;
+      display: grid;
       width: 100%;
       min-height: 420px;
       text-align: center;
@@ -109,18 +109,20 @@
     }
     .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
     .flashcard-face {
-      position: absolute;
+      grid-area: 1 / 1;
       width: 100%;
       min-height: 420px;
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       align-items: center;
       padding: 24px 20px;
       border-radius: 16px;
-      overflow-y: auto;
     }
+    .flashcard:not(.flipped) .flashcard-back { pointer-events: none; }
+    .flashcard.flipped .flashcard-front { pointer-events: none; }
     .flashcard-face > * {
       width: 100%;
       max-width: 500px;
@@ -172,8 +174,6 @@
       text-align: center;
       max-width: 100%;
       width: 100%;
-      flex: 1;
-      overflow-y: auto;
     }
     .card-answer pre {
       background: rgba(0,0,0,0.3);
