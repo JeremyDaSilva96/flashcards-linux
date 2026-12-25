@@ -353,10 +353,10 @@
     </header>
 
     <div class="filter-toggle-row">
-      <button class="btn-filter" id="btn-toggle-filters" aria-expanded="false">🎛️ Filtres</button>
+      <button class="btn-filter active" id="btn-toggle-filters" aria-expanded="true">🎛️ Filtres</button>
     </div>
 
-    <div class="filter-tags hidden" id="filter-tags"></div>
+    <div class="filter-tags" id="filter-tags"></div>
 
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
 
@@ -416,10 +416,11 @@ let currentIndex = 0;
 let learned = new Set();
 let missed = new Set();
 let flipped = false;
-let filter = 'all';
+let filter = null;
 let prevFilter = 'all';
 let userAnswer = '';
 let sessionDone = false;
+let started = false;
 
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
@@ -472,12 +473,18 @@ function renderFilters() {
   });
 }
 
+function hideFilters() {
+  filterTags.classList.add('hidden');
+  btnToggleFilters.classList.remove('active');
+  btnToggleFilters.setAttribute('aria-expanded', 'false');
+}
+
 function applyFilter() {
-  const switchingToAll = filter === 'all' && prevFilter !== 'all';
+  const switchingToAll = filter === 'all' && (prevFilter !== 'all' || !started);
   
   if (filter === 'all') {
     cards = [...CARDS];
-    // Mélanger seulement si on arrive SUR "Toutes" depuis un autre filtre
+    // Mélanger au démarrage ou en arrivant SUR "Toutes" depuis un autre filtre
     if (switchingToAll) {
       for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -491,6 +498,8 @@ function applyFilter() {
   currentIndex = 0;
   userAnswer = '';
   sessionDone = false;
+  started = true;
+  hideFilters();
   renderCard();
   updateUI();
 }
@@ -514,6 +523,16 @@ function renderDone() {
 }
 
 function renderCard() {
+  if (!started) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>Choisis un filtre pour générer les cartes</h3>
+        <p>Sélectionne une catégorie ci-dessus pour commencer.</p>
+      </div>
+    `;
+    updateUI();
+    return;
+  }
   if (sessionDone && filter !== 'missed') {
     renderDone();
     return;
@@ -788,8 +807,10 @@ function reset() {
   flipped = false;
   userAnswer = '';
   sessionDone = false;
+  started = true;
   filter = 'all';
   prevFilter = 'all';
+  hideFilters();
   renderFilters();
   renderCard();
 }
@@ -804,7 +825,9 @@ function reviewMissed() {
   flipped = false;
   userAnswer = '';
   sessionDone = false;
+  started = true;
   filter = 'missed';
+  hideFilters();
   renderFilters();
   renderCard();
 }
