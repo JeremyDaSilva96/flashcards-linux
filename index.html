@@ -557,15 +557,10 @@ function renderCard() {
     setTimeout(() => textarea.focus(), 50);
   }
   
-  // Enter to flip (Shift+Enter for newlines)
+  // Échap quitte le champ ; Entrée insère simplement un retour à la ligne
   if (textarea) {
     textarea.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        validateAndFlip();
-      } else if (e.key === 'Escape') {
-        textarea.blur();
-      }
+      if (e.key === 'Escape') textarea.blur();
     });
   }
   
@@ -665,7 +660,7 @@ function toggleFlip() {
   renderCard();
 }
 
-// Action unique pour Entrée et clic sur la carte
+// Clic sur la carte : sauvegarde la saisie et retourne la carte
 function validateAndFlip() {
   const textarea = document.getElementById('answer-input');
   if (textarea) userAnswer = textarea.value; // conserve la saisie avant de tourner
@@ -792,14 +787,7 @@ document.addEventListener('keydown', e => {
   const active = document.activeElement;
   const isTextInput = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable);
   
-  // Enter: validate and flip card when on front side, even if textarea not focused
-  if (e.key === 'Enter' && !flipped && !isTextInput) {
-    e.preventDefault();
-    validateAndFlip();
-    return;
-  }
-  
-  // Other shortcuts: ignore when typing in textarea/input
+  // Raccourcis : ignorés lors de la saisie dans un champ
   if (isTextInput) return;
   
   switch(e.key) {
