@@ -471,18 +471,22 @@ function applyFilter() {
 
 function renderCard() {
   if (cards.length === 0) {
+    const isReviewDone = filter === 'missed';
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Aucune carte pour ce filtre</h3>
-        <p>Sélectionne un autre tag ou réinitialise.</p>
+        <h3>${isReviewDone ? 'Toutes les erreurs sont corrigées ! 🎉' : 'Aucune carte pour ce filtre'}</h3>
+        <p>${isReviewDone ? 'Clique sur « Toutes » pour continuer.' : 'Sélectionne un autre tag ou réinitialise.'}</p>
       </div>
     `;
     btnPrev.disabled = btnNext.disabled = true;
+    updateUI();
     return;
   }
   const card = cards[currentIndex];
+  const inReview = filter === 'missed';
   const isLearned = learned.has(card.q);
   const isMissed = missed.has(card.q);
+  const buttonsDisabled = !inReview && (isLearned || isMissed) ? 'disabled' : '';
   container.innerHTML = `
     <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard">
       <div class="flashcard-inner">
@@ -504,10 +508,10 @@ function renderCard() {
             </div>` : ''}
             <div class="card-answer">${formatAnswer(card.a)}</div>
             <div class="card-actions">
-              <button class="btn-danger btn-action" data-action="missed" ${isLearned || isMissed ? 'disabled' : ''}>
+              <button class="btn-danger btn-action" data-action="missed" ${buttonsDisabled}>
                 ❌ Pas bon — Rejouer plus tard
               </button>
-              <button class="btn-success btn-action" data-action="learned" ${isLearned || isMissed ? 'disabled' : ''}>
+              <button class="btn-success btn-action" data-action="learned" ${buttonsDisabled}>
                 ✅ Bon — Suivante
               </button>
             </div>
@@ -619,7 +623,15 @@ function markLearned() {
   missed.delete(card.q);
   saveProgress();
   userAnswer = '';
-  nextCard();
+  flipped = false;
+  if (filter === 'missed') {
+    // En mode « Revoir erreurs » : retire la carte corrigée de la session
+    cards.splice(currentIndex, 1);
+    if (currentIndex >= cards.length) currentIndex = 0;
+    renderCard();
+  } else {
+    nextCard();
+  }
 }
 
 function markMissed() {
@@ -628,7 +640,16 @@ function markMissed() {
   learned.delete(card.q);
   saveProgress();
   userAnswer = '';
-  nextCard();
+  flipped = false;
+  if (filter === 'missed') {
+    // En mode « Revoir erreurs » : remet la carte à la fin de la session
+    cards.splice(currentIndex, 1);
+    if (currentIndex >= cards.length) currentIndex = 0;
+    cards.push(card);
+    renderCard();
+  } else {
+    nextCard();
+  }
 }
 
 function shuffle() {
