@@ -361,6 +361,7 @@
     }
     .arrow-btn:hover:not(:disabled) { border-color: #3498db; color: #3498db; transform: translateY(-1px); }
     .arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .arrow-btn.reset-btn { font-size: 1.3rem; }
     @media (max-width: 600px) {
       .container { gap: 28px; }
       .flashcard-face { padding: 26px 18px; }
@@ -389,6 +390,7 @@
 
     <div class="nav-arrows">
       <button class="arrow-btn" id="btn-prev" aria-label="Carte précédente">←</button>
+      <button class="arrow-btn reset-btn" id="btn-reset" aria-label="Réinitialiser" title="Réinitialiser">🔄</button>
       <button class="arrow-btn" id="btn-next" aria-label="Carte suivante">→</button>
     </div>
   </div>
@@ -482,6 +484,7 @@ const filterTags = document.getElementById('filter-tags');
 const btnToggleFilters = document.getElementById('btn-toggle-filters');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
+const btnReset = document.getElementById('btn-reset');
 
 // Catégories uniques
 const categories = [...new Set(CARDS.map(c => c.cat))];
@@ -888,6 +891,7 @@ function reviewMissed() {
 // Events
 btnPrev.addEventListener('click', prevCard);
 btnNext.addEventListener('click', nextCard);
+btnReset.addEventListener('click', reset);
 
 // Afficher / masquer les filtres
 btnToggleFilters.addEventListener('click', () => {
