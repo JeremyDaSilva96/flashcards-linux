@@ -594,10 +594,9 @@ function toggleFlip() {
 
 // Action unique pour Entrée et clic sur la carte
 function validateAndFlip() {
-  if (flipped) return; // Sur le verso, Entrée et clic ne font rien
   const textarea = document.getElementById('answer-input');
-  if (textarea) userAnswer = textarea.value;
-  toggleFlip();
+  if (textarea) userAnswer = textarea.value; // conserve la saisie avant de tourner
+  toggleFlip(); // recto -> verso, et verso -> recto au clic
 }
 
 function nextCard() {
