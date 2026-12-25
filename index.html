@@ -251,7 +251,7 @@
     }
     .card-actions {
       display: flex;
-      gap: 10px;
+      gap: 28px;
       margin-top: 12px;
       flex-wrap: wrap;
       justify-content: center;
@@ -260,25 +260,30 @@
       flex-shrink: 0;
     }
     .btn-action {
-      padding: 11px 20px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      border-radius: 8px;
-      border: none;
+      width: 64px;
+      height: 64px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.9);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      line-height: 1;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.2s;
-      min-width: 150px;
-      flex: 1;
-      max-width: 200px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      flex: 0 0 auto;
     }
     .btn-action:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
     .btn-success.btn-action { background: #27ae60; color: white; }
-    .btn-success.btn-action:hover:not(:disabled) { background: #219a52; transform: translateY(-1px); }
+    .btn-success.btn-action:hover:not(:disabled) { background: #219a52; transform: scale(1.08); }
     .btn-danger.btn-action { background: #e74c3c; color: white; }
-    .btn-danger.btn-action:hover:not(:disabled) { background: #c0392b; transform: translateY(-1px); }
+    .btn-danger.btn-action:hover:not(:disabled) { background: #c0392b; transform: scale(1.08); }
     .user-answer-section {
       background: rgba(255,255,255,0.1);
       border-radius: 8px;
@@ -330,7 +335,7 @@
       .card-question { font-size: 1rem; }
       .card-answer pre { font-size: 0.75rem; padding: 10px; }
       header h1 { font-size: 1.5rem; }
-      .btn-action { padding: 10px 16px; font-size: 0.85rem; min-width: 140px; }
+      .btn-action { width: 60px; height: 60px; font-size: 1.9rem; }
     }
   </style>
 </head>
@@ -541,12 +546,8 @@ function renderCard() {
             </div>` : ''}
             <div class="card-answer">${formatAnswer(card.a)}</div>
             <div class="card-actions">
-              <button class="btn-danger btn-action" data-action="missed" ${buttonsDisabled}>
-                ❌ Pas bon — Rejouer plus tard
-              </button>
-              <button class="btn-success btn-action" data-action="learned" ${buttonsDisabled}>
-                ✅ Bon — Suivante
-              </button>
+              <button class="btn-danger btn-action" data-action="missed" ${buttonsDisabled} aria-label="Pas bon — Rejouer plus tard" title="Pas bon — Rejouer plus tard">✕</button>
+              <button class="btn-success btn-action" data-action="learned" ${buttonsDisabled} aria-label="Bon — Suivante" title="Bon — Suivante">✓</button>
             </div>
           </div>
         </div>
@@ -598,7 +599,7 @@ function renderCard() {
     if (Math.abs(dx) > 10) {
       flashcardEl.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`;
       const right = dx > 0;
-      hint.textContent = right ? '✅ Bon — Suivante' : '❌ Pas bon';
+      hint.textContent = right ? '✓ Bon' : '✕ Pas bon';
       hint.className = 'swipe-hint show ' + (right ? 'right' : 'left');
     }
   }, {passive: false});
