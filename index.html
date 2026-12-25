@@ -534,8 +534,7 @@ function renderCard() {
     textarea.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        userAnswer = textarea.value;
-        toggleFlip();
+        validateAndFlip();
       } else if (e.key === 'Escape') {
         textarea.blur();
       }
@@ -543,7 +542,7 @@ function renderCard() {
   }
   
   flashcardEl.addEventListener('click', e => {
-    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input')) toggleFlip();
+    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input')) validateAndFlip();
   });
   
   document.querySelectorAll('.btn-action').forEach(btn => {
@@ -585,6 +584,14 @@ function escapeHtml(text) {
 function toggleFlip() {
   flipped = !flipped;
   renderCard();
+}
+
+// Action unique pour Entrée et clic sur la carte
+function validateAndFlip() {
+  if (flipped) return; // Sur le verso, Entrée et clic ne font rien
+  const textarea = document.getElementById('answer-input');
+  if (textarea) userAnswer = textarea.value;
+  toggleFlip();
 }
 
 function nextCard() {
@@ -707,10 +714,10 @@ document.addEventListener('keydown', e => {
   const active = document.activeElement;
   const isTextInput = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable);
   
-  // Enter: flip card when on front side (not flipped), even if textarea not focused
+  // Enter: validate and flip card when on front side, even if textarea not focused
   if (e.key === 'Enter' && !flipped && !isTextInput) {
     e.preventDefault();
-    toggleFlip();
+    validateAndFlip();
     return;
   }
   
