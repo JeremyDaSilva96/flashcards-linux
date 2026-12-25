@@ -38,22 +38,7 @@
       border-radius: 12px;
       box-shadow: 0 4px 20px rgba(0,0,0,0.1);
     }
-    header h1 { font-size: 1.8rem; margin-bottom: 8px; }
-    header p { opacity: 0.9; }
-    .stats {
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      margin-top: 15px;
-      flex-wrap: wrap;
-    }
-    .stat {
-      background: rgba(255,255,255,0.2);
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 0.9rem;
-    }
-    .stat strong { font-size: 1.2rem; }
+    header h1 { font-size: 1.8rem; }
     button {
       padding: 10px 20px;
       border: none;
@@ -351,11 +336,6 @@
   <div class="container">
     <header>
       <h1>🎯 Flashcards Linux</h1>
-      <div class="stats">
-        <div class="stat"><strong id="stat-total">0</strong> cartes</div>
-        <div class="stat"><strong id="stat-learned">0</strong> maîtrisées</div>
-        <div class="stat"><strong id="stat-remaining">0</strong> restantes</div>
-      </div>
     </header>
 
     <div class="filter-toggle-row">
@@ -453,9 +433,6 @@ function saveProgress() {
 
 const container = document.getElementById('flashcard-container');
 const progressFill = document.getElementById('progress-fill');
-const statTotal = document.getElementById('stat-total');
-const statLearned = document.getElementById('stat-learned');
-const statRemaining = document.getElementById('stat-remaining');
 const filterTags = document.getElementById('filter-tags');
 const btnToggleFilters = document.getElementById('btn-toggle-filters');
 
@@ -713,9 +690,6 @@ function nextCard() {
 function updateUI() {
   const pct = cards.length ? ((currentIndex + 1) / cards.length * 100) : 0;
   progressFill.style.width = `${pct}%`;
-  statTotal.textContent = CARDS.length;
-  statLearned.textContent = learned.size;
-  statRemaining.textContent = CARDS.length - learned.size;
 }
 
 function markLearned() {
