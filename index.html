@@ -310,15 +310,6 @@
       font-size: 0.75rem;
       overflow-x: auto;
     }
-    .nav-controls {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 20px;
-      padding: 0 10px;
-    }
-    .nav-btn { padding: 12px 24px; font-size: 1rem; }
-    .card-counter { font-size: 1.1rem; font-weight: 600; color: #2c3e50; }
     .progress-bar {
       height: 6px;
       background: #ecf0f1;
@@ -366,12 +357,6 @@
     </div>
 
     <div id="flashcard-container"></div>
-
-    <div class="nav-controls">
-      <button class="btn-secondary nav-btn" id="btn-prev" disabled>← Précédent</button>
-      <div class="card-counter"><span id="current-index">0</span> / <span id="total-cards">0</span></div>
-      <button class="btn-secondary nav-btn" id="btn-next" disabled>Suivant →</button>
-    </div>
   </div>
 
   <script>
@@ -457,14 +442,10 @@ function saveProgress() {
 
 const container = document.getElementById('flashcard-container');
 const progressFill = document.getElementById('progress-fill');
-const currentIndexEl = document.getElementById('current-index');
-const totalCardsEl = document.getElementById('total-cards');
 const statTotal = document.getElementById('stat-total');
 const statLearned = document.getElementById('stat-learned');
 const statRemaining = document.getElementById('stat-remaining');
 const filterTags = document.getElementById('filter-tags');
-const btnPrev = document.getElementById('btn-prev');
-const btnNext = document.getElementById('btn-next');
 const btnReset = document.getElementById('btn-reset');
 const btnReviewMissed = document.getElementById('btn-review-missed');
 
@@ -521,7 +502,6 @@ function renderCard() {
         <p>${isReviewDone ? 'Clique sur « Toutes » pour continuer.' : 'Sélectionne un autre tag ou réinitialise.'}</p>
       </div>
     `;
-    btnPrev.disabled = btnNext.disabled = true;
     updateUI();
     return;
   }
@@ -694,22 +674,9 @@ function nextCard() {
   }
 }
 
-function prevCard() {
-  if (currentIndex > 0) {
-    currentIndex--;
-    flipped = false;
-    userAnswer = '';
-    renderCard();
-  }
-}
-
 function updateUI() {
-  currentIndexEl.textContent = cards.length ? currentIndex + 1 : 0;
-  totalCardsEl.textContent = cards.length;
   const pct = cards.length ? ((currentIndex + 1) / cards.length * 100) : 0;
   progressFill.style.width = `${pct}%`;
-  btnPrev.disabled = currentIndex === 0;
-  btnNext.disabled = currentIndex === cards.length - 1;
   statTotal.textContent = CARDS.length;
   statLearned.textContent = learned.size;
   statRemaining.textContent = CARDS.length - learned.size;
@@ -795,8 +762,6 @@ function reviewMissed() {
 }
 
 // Events
-btnNext.addEventListener('click', nextCard);
-btnPrev.addEventListener('click', prevCard);
 btnReset.addEventListener('click', reset);
 btnReviewMissed.addEventListener('click', reviewMissed);
 
@@ -809,8 +774,6 @@ document.addEventListener('keydown', e => {
   if (isTextInput) return;
   
   switch(e.key) {
-    case 'ArrowRight': case ' ': nextCard(); break;
-    case 'ArrowLeft': prevCard(); break;
     case 'ArrowUp': case 'ArrowDown': toggleFlip(); break;
     case 'l': case 'L': markLearned(); break;
     case 'm': case 'M': markMissed(); break;
