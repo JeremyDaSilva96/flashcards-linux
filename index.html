@@ -516,10 +516,6 @@ function renderCard() {
     return;
   }
   const card = cards[currentIndex];
-  const inReview = filter === 'missed';
-  const isLearned = learned.has(card.q);
-  const isMissed = missed.has(card.q);
-  const buttonsDisabled = !inReview && (isLearned || isMissed) ? 'disabled' : '';
   container.innerHTML = `
     <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard">
       <div class="swipe-hint" id="swipe-hint"></div>
@@ -543,8 +539,8 @@ function renderCard() {
             <div class="card-answer">${formatAnswer(card.a)}</div>
           </div>
           <div class="card-actions">
-            <button class="btn-danger btn-action" data-action="missed" ${buttonsDisabled} aria-label="Pas bon — Rejouer plus tard" title="Pas bon — Rejouer plus tard">✕</button>
-            <button class="btn-success btn-action" data-action="learned" ${buttonsDisabled} aria-label="Bon — Suivante" title="Bon — Suivante">✓</button>
+            <button class="btn-danger btn-action" data-action="missed" aria-label="Pas bon — Rejouer plus tard" title="Pas bon — Rejouer plus tard">✕</button>
+            <button class="btn-success btn-action" data-action="learned" aria-label="Bon — Suivante" title="Bon — Suivante">✓</button>
           </div>
         </div>
       </div>
@@ -571,7 +567,7 @@ function renderCard() {
   const hint = flashcardEl.querySelector('.swipe-hint');
 
   flashcardEl.addEventListener('touchstart', e => {
-    if (!flipped || buttonsDisabled || e.target.closest('.btn-action')) return;
+    if (!flipped || e.target.closest('.btn-action')) return;
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
     dragging = true;
