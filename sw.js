@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flashcards-linux-v2';
+const CACHE_NAME = 'flashcards-linux-v3';
 const ASSETS = [
   './',
   './index.html',

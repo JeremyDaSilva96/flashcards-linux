@@ -1,6 +1,6 @@
 {
-  "name": "Pencards",
-  "short_name": "Pencards",
+  "name": "Pencard",
+  "short_name": "Pencard",
   "description": "Révision des commandes Linux pour le pentest / Bandit",
   "start_url": "./",
   "scope": "./",
