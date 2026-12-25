@@ -1,6 +1,6 @@
 {
-  "name": "Flashcards Linux — Révision Commandes",
-  "short_name": "Flashcards Linux",
+  "name": "Pencards",
+  "short_name": "Pencards",
   "description": "Révision des commandes Linux pour le pentest / Bandit",
   "start_url": "./",
   "scope": "./",
