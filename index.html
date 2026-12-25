@@ -535,7 +535,7 @@ function renderCard() {
       <div class="swipe-hint" id="swipe-hint"></div>
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front">
-          <span class="card-category">${card.phase} — ${card.cat}</span>
+          <span class="card-category">${card.cat}</span>
           <div class="face-content">
             <p class="card-question">${escapeHtml(card.q)}</p>
             <div class="answer-input-wrapper">
@@ -544,7 +544,7 @@ function renderCard() {
           </div>
         </div>
         <div class="flashcard-face flashcard-back">
-          <span class="card-category">${card.phase} — ${card.cat}</span>
+          <span class="card-category">${card.cat}</span>
           <div class="face-content">
             ${userAnswer ? `<div class="user-answer-section">
               <h4>📝 Ta réponse :</h4>
