@@ -325,6 +325,8 @@
     }
     .empty-state { text-align: center; padding: 60px 20px; color: #7f8c8d; }
     .empty-state h3 { margin-bottom: 10px; color: #2c3e50; }
+    .done-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
+    .done-btn { padding: 12px 22px; }
     @media (max-width: 600px) {
       .flashcard { min-height: 380px; }
       .flashcard-inner { min-height: 380px; }
@@ -415,6 +417,7 @@ let flipped = false;
 let filter = 'all';
 let prevFilter = 'all';
 let userAnswer = '';
+let sessionDone = false;
 
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
@@ -489,11 +492,34 @@ function applyFilter() {
   prevFilter = filter;
   currentIndex = 0;
   userAnswer = '';
+  sessionDone = false;
   renderCard();
   updateUI();
 }
 
+function renderDone() {
+  const count = missed.size;
+  container.innerHTML = `
+    <div class="empty-state">
+      <h3>🎉 Toutes les cartes ont été vues !</h3>
+      <p>${count ? `Tu as ${count} erreur${count > 1 ? 's' : ''} à revoir.` : 'Aucune erreur à revoir, bravo !'}</p>
+      <div class="done-actions">
+        ${count ? `<button class="btn-success done-btn" id="btn-done-review">📋 Revoir erreurs (${count})</button>` : ''}
+        <button class="btn-primary done-btn" id="btn-done-reset">🔄 Réinitialiser</button>
+      </div>
+    </div>
+  `;
+  const reviewBtn = document.getElementById('btn-done-review');
+  if (reviewBtn) reviewBtn.addEventListener('click', reviewMissed);
+  document.getElementById('btn-done-reset').addEventListener('click', reset);
+  updateUI();
+}
+
 function renderCard() {
+  if (sessionDone && filter !== 'missed') {
+    renderDone();
+    return;
+  }
   if (cards.length === 0) {
     const isReviewDone = filter === 'missed';
     container.innerHTML = `
@@ -671,6 +697,9 @@ function nextCard() {
     flipped = false;
     userAnswer = '';
     renderCard();
+  } else {
+    sessionDone = true;
+    renderDone();
   }
 }
 
@@ -741,6 +770,7 @@ function reset() {
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
+  sessionDone = false;
   filter = 'all';
   prevFilter = 'all';
   renderFilters();
@@ -756,6 +786,7 @@ function reviewMissed() {
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
+  sessionDone = false;
   filter = 'missed';
   renderFilters();
   renderCard();
