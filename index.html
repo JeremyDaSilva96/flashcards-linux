@@ -71,6 +71,21 @@
     .btn-success:hover { background: #219a52; }
     .btn-danger { background: #e74c3c; color: white; }
     .btn-danger:hover { background: #c0392b; }
+    .filter-toggle-row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .btn-filter {
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      background: white;
+      color: #2c3e50;
+      border: 2px solid #ecf0f1;
+      border-radius: 20px;
+    }
+    .btn-filter:hover { border-color: #3498db; }
+    .btn-filter.active { background: #3498db; border-color: #3498db; color: white; }
     .filter-tags {
       display: flex;
       flex-wrap: wrap;
@@ -78,6 +93,7 @@
       justify-content: center;
       margin-bottom: 20px;
     }
+    .filter-tags.hidden { display: none; }
     .filter-tag {
       padding: 6px 12px;
       background: white;
@@ -344,6 +360,10 @@
 
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
 
+    <div class="filter-toggle-row">
+      <button class="btn-filter active" id="btn-toggle-filters" aria-expanded="true">🎛️ Filtres</button>
+    </div>
+
     <div class="filter-tags" id="filter-tags"></div>
 
     <div id="flashcard-container"></div>
@@ -437,6 +457,7 @@ const statTotal = document.getElementById('stat-total');
 const statLearned = document.getElementById('stat-learned');
 const statRemaining = document.getElementById('stat-remaining');
 const filterTags = document.getElementById('filter-tags');
+const btnToggleFilters = document.getElementById('btn-toggle-filters');
 
 // Catégories uniques
 const categories = [...new Set(CARDS.map(c => c.cat))];
@@ -777,6 +798,13 @@ function reviewMissed() {
   renderFilters();
   renderCard();
 }
+
+// Afficher / masquer les filtres
+btnToggleFilters.addEventListener('click', () => {
+  const hidden = filterTags.classList.toggle('hidden');
+  btnToggleFilters.classList.toggle('active', !hidden);
+  btnToggleFilters.setAttribute('aria-expanded', String(!hidden));
+});
 
 // Keyboard
 document.addEventListener('keydown', e => {
