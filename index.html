@@ -673,9 +673,35 @@ function escapeHtml(text) {
     .replace(/\n/g, '<br>');
 }
 
+function updateUserAnswerDisplay() {
+  const face = document.querySelector('.flashcard-back .face-content');
+  if (!face) return;
+  const existing = face.querySelector('.user-answer-section');
+  if (userAnswer) {
+    const html = `<div class="user-answer-section">
+      <h4>📝 Ta réponse :</h4>
+      <pre><code>${escapeHtml(userAnswer)}</code></pre>
+    </div>`;
+    if (existing) existing.outerHTML = html;
+    else face.insertAdjacentHTML('afterbegin', html);
+  } else if (existing) {
+    existing.remove();
+  }
+}
+
 function toggleFlip() {
   flipped = !flipped;
-  renderCard();
+  const cardEl = document.getElementById('flashcard');
+  if (!cardEl) { renderCard(); return; }
+  // On ne recrée pas la carte : la classe déclenche la rotation 3D
+  updateUserAnswerDisplay();
+  cardEl.classList.toggle('flipped', flipped);
+  const textarea = document.getElementById('answer-input');
+  if (flipped) {
+    if (textarea && document.activeElement === textarea) textarea.blur();
+  } else if (textarea) {
+    setTimeout(() => textarea.focus(), 350);
+  }
 }
 
 // Clic sur la carte : sauvegarde la saisie et retourne la carte
