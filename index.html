@@ -361,7 +361,13 @@
     }
     .arrow-btn:hover:not(:disabled) { border-color: #3498db; color: #3498db; transform: translateY(-1px); }
     .arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .arrow-btn.reset-btn { font-size: 1.3rem; }
+    .arrow-btn.reset-btn svg {
+      width: 24px;
+      height: 24px;
+      transition: transform 0.4s ease;
+    }
+    .arrow-btn.reset-btn:hover svg { transform: rotate(90deg); }
+    .arrow-btn.reset-btn:active svg { transform: rotate(-180deg); }
     @media (max-width: 600px) {
       .container { gap: 28px; }
       .flashcard-face { padding: 26px 18px; }
@@ -390,7 +396,12 @@
 
     <div class="nav-arrows">
       <button class="arrow-btn" id="btn-prev" aria-label="Carte précédente">←</button>
-      <button class="arrow-btn reset-btn" id="btn-reset" aria-label="Réinitialiser" title="Réinitialiser">🔄</button>
+      <button class="arrow-btn reset-btn" id="btn-reset" aria-label="Réinitialiser" title="Réinitialiser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
       <button class="arrow-btn" id="btn-next" aria-label="Carte suivante">→</button>
     </div>
   </div>
