@@ -257,7 +257,8 @@
     .card-actions {
       display: flex;
       gap: 72px;
-      margin-top: 12px;
+      margin-top: auto;
+      padding-top: 14px;
       flex-wrap: wrap;
       justify-content: center;
       width: 100%;
@@ -550,10 +551,10 @@ function renderCard() {
               <pre><code>${escapeHtml(userAnswer)}</code></pre>
             </div>` : ''}
             <div class="card-answer">${formatAnswer(card.a)}</div>
-            <div class="card-actions">
-              <button class="btn-danger btn-action" data-action="missed" ${buttonsDisabled} aria-label="Pas bon — Rejouer plus tard" title="Pas bon — Rejouer plus tard">✕</button>
-              <button class="btn-success btn-action" data-action="learned" ${buttonsDisabled} aria-label="Bon — Suivante" title="Bon — Suivante">✓</button>
-            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn-danger btn-action" data-action="missed" ${buttonsDisabled} aria-label="Pas bon — Rejouer plus tard" title="Pas bon — Rejouer plus tard">✕</button>
+            <button class="btn-success btn-action" data-action="learned" ${buttonsDisabled} aria-label="Bon — Suivante" title="Bon — Suivante">✓</button>
           </div>
         </div>
       </div>
