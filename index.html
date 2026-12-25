@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2c3e50">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Flashcards Linux">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Flashcards - Révision Commandes Linux</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -381,6 +388,30 @@ let filter = 'all';
 let prevFilter = 'all';
 let userAnswer = '';
 
+// Sauvegarde locale de la progression
+const STORAGE_KEY = 'flashcards-linux-v1';
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.learned) || !Array.isArray(data.missed)) return;
+    const valid = new Set(CARDS.map(c => c.q));
+    learned = new Set(data.learned.filter(q => valid.has(q)));
+    missed = new Set(data.missed.filter(q => valid.has(q)));
+  } catch (e) { /* localStorage indisponible → on continue en mémoire */ }
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      learned: [...learned],
+      missed: [...missed]
+    }));
+  } catch (e) { /* stockage plein ou bloqué → ignore */ }
+}
+
 const container = document.getElementById('flashcard-container');
 const progressFill = document.getElementById('progress-fill');
 const currentIndexEl = document.getElementById('current-index');
@@ -586,6 +617,7 @@ function markLearned() {
   const card = cards[currentIndex];
   learned.add(card.q);
   missed.delete(card.q);
+  saveProgress();
   userAnswer = '';
   nextCard();
 }
@@ -594,6 +626,7 @@ function markMissed() {
   const card = cards[currentIndex];
   missed.add(card.q);
   learned.delete(card.q);
+  saveProgress();
   userAnswer = '';
   nextCard();
 }
@@ -612,6 +645,7 @@ function shuffle() {
 function reset() {
   learned.clear();
   missed.clear();
+  saveProgress();
   cards = [...CARDS];
   // Mélanger sur reset (filtre "Toutes")
   for (let i = cards.length - 1; i > 0; i--) {
@@ -682,8 +716,16 @@ container.addEventListener('touchend', e => {
 }, {passive: true});
 
 // Init
+loadProgress();
 renderFilters();
 renderCard();
+
+// Mode hors ligne (service worker, uniquement sur http/https)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 
 </script>
 </body>
