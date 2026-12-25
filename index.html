@@ -96,12 +96,34 @@
       color: white;
     }
     .flashcard {
+      position: relative;
       perspective: 1000px;
       height: auto;
       min-height: 420px;
       cursor: pointer;
       margin-bottom: 20px;
+      transition: transform 0.25s ease;
     }
+    .flashcard.dragging { transition: none; }
+    .swipe-hint {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: white;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.12s;
+      white-space: nowrap;
+    }
+    .swipe-hint.show { opacity: 1; }
+    .swipe-hint.right { background: #27ae60; }
+    .swipe-hint.left { background: #e74c3c; }
     .flashcard-inner {
       display: grid;
       width: 100%;
@@ -494,6 +516,7 @@ function renderCard() {
   const buttonsDisabled = !inReview && (isLearned || isMissed) ? 'disabled' : '';
   container.innerHTML = `
     <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard">
+      <div class="swipe-hint" id="swipe-hint"></div>
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front">
           <span class="card-category">${card.phase} — ${card.cat}</span>
@@ -546,7 +569,57 @@ function renderCard() {
     });
   }
   
+  // Swipe type Tinder sur le verso : droite = Bon, gauche = Pas bon
+  let startX = 0, startY = 0, dragging = false, swiped = false;
+  const hint = flashcardEl.querySelector('.swipe-hint');
+
+  flashcardEl.addEventListener('touchstart', e => {
+    if (!flipped || buttonsDisabled || e.target.closest('.btn-action')) return;
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    dragging = true;
+    swiped = false;
+    flashcardEl.classList.add('dragging');
+  }, {passive: true});
+
+  flashcardEl.addEventListener('touchmove', e => {
+    if (!dragging || !flipped) return;
+    const t = e.touches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 20) {
+      dragging = false;
+      flashcardEl.classList.remove('dragging');
+      flashcardEl.style.transform = '';
+      hint.className = 'swipe-hint';
+      return; // geste vertical : on laisse la page défiler
+    }
+    if (Math.abs(dx) > 10) {
+      flashcardEl.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`;
+      const right = dx > 0;
+      hint.textContent = right ? '✅ Bon — Suivante' : '❌ Pas bon';
+      hint.className = 'swipe-hint show ' + (right ? 'right' : 'left');
+    }
+  }, {passive: true});
+
+  flashcardEl.addEventListener('touchend', e => {
+    if (!dragging) return;
+    dragging = false;
+    flashcardEl.classList.remove('dragging');
+    flashcardEl.style.transform = '';
+    hint.className = 'swipe-hint';
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (flipped && Math.abs(dx) >= 80 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swiped = true;
+      setTimeout(() => { swiped = false; }, 400);
+      dx > 0 ? markLearned() : markMissed();
+    }
+  }, {passive: true});
+
   flashcardEl.addEventListener('click', e => {
+    if (swiped) return;
     if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input')) validateAndFlip();
   });
   
@@ -737,16 +810,6 @@ document.addEventListener('keydown', e => {
     case 'm': case 'M': markMissed(); break;
   }
 });
-
-// Touch swipe
-let touchStartX = 0;
-container.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive: true});
-container.addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  if (Math.abs(dx) > 50) {
-    dx > 0 ? prevCard() : nextCard();
-  }
-}, {passive: true});
 
 // Init
 loadProgress();
