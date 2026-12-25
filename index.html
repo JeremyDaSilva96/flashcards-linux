@@ -54,13 +54,6 @@
       font-size: 0.9rem;
     }
     .stat strong { font-size: 1.2rem; }
-    .controls {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
     button {
       padding: 10px 20px;
       border: none;
@@ -353,11 +346,6 @@
 
     <div class="filter-tags" id="filter-tags"></div>
 
-    <div class="controls">
-      <button class="btn-primary" id="btn-reset">🔄 Réinitialiser</button>
-      <button class="btn-success" id="btn-review-missed">📋 Revoir erreurs</button>
-    </div>
-
     <div id="flashcard-container"></div>
   </div>
 
@@ -449,8 +437,6 @@ const statTotal = document.getElementById('stat-total');
 const statLearned = document.getElementById('stat-learned');
 const statRemaining = document.getElementById('stat-remaining');
 const filterTags = document.getElementById('filter-tags');
-const btnReset = document.getElementById('btn-reset');
-const btnReviewMissed = document.getElementById('btn-review-missed');
 
 // Catégories uniques
 const categories = [...new Set(CARDS.map(c => c.cat))];
@@ -791,10 +777,6 @@ function reviewMissed() {
   renderFilters();
   renderCard();
 }
-
-// Events
-btnReset.addEventListener('click', reset);
-btnReviewMissed.addEventListener('click', reviewMissed);
 
 // Keyboard
 document.addEventListener('keydown', e => {
