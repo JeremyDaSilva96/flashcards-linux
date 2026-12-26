@@ -771,6 +771,30 @@ function goHome() {
 }
 
 function renderDone() {
+  if (filter === 'missed') {
+    const count = missed.size;
+    if (count === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>Toutes les erreurs sont corrigées ! 🎉</h3>
+          <p>Utilise l'icône de réinitialisation en bas pour recommencer le paquet.</p>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>🎉 Révision terminée !</h3>
+          <p>Tu as encore ${count} erreur${count > 1 ? 's' : ''} à revoir.</p>
+          <div class="done-actions">
+            <button class="btn-review done-btn" id="btn-done-review">Revoir erreurs (${count})</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-done-review').addEventListener('click', reviewMissed);
+    }
+    updateUI();
+    return;
+  }
   const count = missed.size;
   container.innerHTML = `
     <div class="empty-state">
@@ -796,7 +820,7 @@ function renderCard() {
     updateUI();
     return;
   }
-  if (sessionDone && filter !== 'missed') {
+  if (sessionDone) {
     renderDone();
     return;
   }
@@ -1094,14 +1118,7 @@ function markLearned() {
   saveProgress();
   userAnswer = '';
   flipped = false;
-  if (filter === 'missed') {
-    // En mode « Revoir erreurs » : retire la carte corrigée de la session
-    cards.splice(currentIndex, 1);
-    if (currentIndex >= cards.length) currentIndex = 0;
-    renderCard();
-  } else {
-    nextCard();
-  }
+  nextCard();
 }
 
 function markMissed() {
@@ -1112,15 +1129,7 @@ function markMissed() {
   saveProgress();
   userAnswer = '';
   flipped = false;
-  if (filter === 'missed') {
-    // En mode « Revoir erreurs » : remet la carte à la fin de la session
-    cards.splice(currentIndex, 1);
-    if (currentIndex >= cards.length) currentIndex = 0;
-    cards.push(card);
-    renderCard();
-  } else {
-    nextCard();
-  }
+  nextCard();
 }
 
 function reset() {
