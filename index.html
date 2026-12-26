@@ -186,6 +186,14 @@
       align-items: center;
       padding: 24px 20px;
       border-radius: 16px;
+      transition: background 0.2s ease, background-color 0.2s ease;
+    }
+    /* Pendant la rotation 3D, les faces deviennent opaques pour éviter de voir le fond à travers */
+    .flashcard.flipping .flashcard-front {
+      background: linear-gradient(135deg, #244c74, #122c46);
+    }
+    .flashcard.flipping .flashcard-back {
+      background: linear-gradient(135deg, #2b6198, #16324f);
     }
     .flashcard:not(.flipped) .flashcard-back { pointer-events: none; }
     .flashcard.flipped .flashcard-front { pointer-events: none; }
@@ -500,6 +508,7 @@ let selectAll = false;
 let userAnswer = '';
 let sessionDone = false;
 let started = false;
+let flipTimer = null;
 
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
@@ -829,7 +838,10 @@ function toggleFlip() {
   if (!cardEl) { renderCard(); return; }
   // On ne recrée pas la carte : la classe déclenche la rotation 3D
   updateUserAnswerDisplay();
+  clearTimeout(flipTimer);
+  cardEl.classList.add('flipping');
   cardEl.classList.toggle('flipped', flipped);
+  flipTimer = setTimeout(() => cardEl.classList.remove('flipping'), 650);
   const textarea = document.getElementById('answer-input');
   if (flipped) {
     if (textarea && document.activeElement === textarea) textarea.blur();
