@@ -449,7 +449,7 @@
 
     <div class="filter-tags" id="filter-tags"></div>
 
-    <button class="btn-primary validate-btn hidden" id="btn-validate-filters">Générer les cartes</button>
+    <button class="btn-primary validate-btn hidden" id="btn-validate-filters">Valider</button>
 
     <div class="nav-arrows hidden" id="nav-arrows">
       <button class="arrow-btn" id="btn-prev" aria-label="Carte précédente">←</button>
@@ -602,8 +602,8 @@ function renderFilters() {
   const hasSelection = selectAll || selectedFilters.size > 0;
   btnValidateFilters.disabled = !hasSelection;
   btnValidateFilters.textContent = hasSelection
-    ? `Générer les cartes (${count})`
-    : 'Générer les cartes';
+    ? `Valider (${count})`
+    : 'Valider';
 }
 
 function generateCards() {
