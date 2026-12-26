@@ -74,6 +74,26 @@
     .btn-success:hover { background: #219a52; }
     .btn-danger { background: #e74c3c; color: white; }
     .btn-danger:hover { background: #c0392b; }
+    .filter-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .filter-tag {
+      padding: 6px 12px;
+      background: white;
+      border: 2px solid #ecf0f1;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-tag.active, .filter-tag:hover {
+      border-color: #3498db;
+      background: #3498db;
+      color: white;
+    }
     .flashcard {
       position: relative;
       perspective: 1000px;
@@ -349,6 +369,8 @@
       <h1>Pencard</h1>
     </header>
 
+    <div class="filter-tags" id="filter-tags"></div>
+
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
 
     <div id="flashcard-container"></div>
@@ -418,9 +440,10 @@ let currentIndex = 0;
 let learned = new Set();
 let missed = new Set();
 let flipped = false;
-let filter = 'all';
+let filter = null;
 let userAnswer = '';
 let sessionDone = false;
+let started = false;
 
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
@@ -448,9 +471,12 @@ function saveProgress() {
 
 const container = document.getElementById('flashcard-container');
 const progressFill = document.getElementById('progress-fill');
+const filterTags = document.getElementById('filter-tags');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
 const btnReset = document.getElementById('btn-reset');
+
+const categories = [...new Set(CARDS.map(c => c.cat))];
 
 function shuffleCards() {
   cards = [...CARDS];
@@ -458,6 +484,39 @@ function shuffleCards() {
     const j = Math.floor(Math.random() * (i + 1));
     [cards[i], cards[j]] = [cards[j], cards[i]];
   }
+}
+
+function renderFilters() {
+  filterTags.innerHTML = `
+    <span class="filter-tag" data-filter="all">Toutes (${CARDS.length})</span>
+    ${categories.map(cat => {
+      const count = CARDS.filter(c => c.cat === cat).length;
+      return `<span class="filter-tag" data-filter="${cat}">${cat} (${count})</span>`;
+    }).join('')}
+  `;
+  document.querySelectorAll('.filter-tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      filter = tag.dataset.filter;
+      applyFilter();
+    });
+  });
+}
+
+function applyFilter() {
+  if (filter === 'all') {
+    shuffleCards();
+  } else {
+    cards = CARDS.filter(c => c.cat === filter);
+  }
+  currentIndex = 0;
+  flipped = false;
+  userAnswer = '';
+  sessionDone = false;
+  started = true;
+  // Les filtres ne servent qu'au premier écran : on les retire après le choix
+  filterTags.remove();
+  renderCard();
+  updateUI();
 }
 
 function renderDone() {
@@ -479,6 +538,16 @@ function renderDone() {
 }
 
 function renderCard() {
+  if (!started) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>Choisis un filtre pour générer les cartes</h3>
+        <p>Sélectionne une catégorie ci-dessus pour commencer.</p>
+      </div>
+    `;
+    updateUI();
+    return;
+  }
   if (sessionDone && filter !== 'missed') {
     renderDone();
     return;
@@ -677,7 +746,7 @@ function validateAndFlip() {
 }
 
 function nextCard() {
-  if (sessionDone) return;
+  if (!started || sessionDone) return;
   if (currentIndex < cards.length - 1) {
     currentIndex++;
     flipped = false;
@@ -690,6 +759,7 @@ function nextCard() {
 }
 
 function prevCard() {
+  if (!started) return;
   if (sessionDone) {
     sessionDone = false;
     currentIndex = cards.length - 1;
@@ -707,10 +777,10 @@ function prevCard() {
 }
 
 function updateUI() {
-  const pct = cards.length ? ((currentIndex + 1) / cards.length * 100) : 0;
+  const pct = (started && cards.length) ? ((currentIndex + 1) / cards.length * 100) : 0;
   progressFill.style.width = `${pct}%`;
-  btnPrev.disabled = currentIndex === 0 && !sessionDone;
-  btnNext.disabled = sessionDone;
+  btnPrev.disabled = !started || (currentIndex === 0 && !sessionDone);
+  btnNext.disabled = !started || sessionDone;
 }
 
 function markLearned() {
@@ -757,6 +827,7 @@ function reset() {
   flipped = false;
   userAnswer = '';
   sessionDone = false;
+  started = true;
   filter = 'all';
   renderCard();
 }
@@ -771,6 +842,7 @@ function reviewMissed() {
   flipped = false;
   userAnswer = '';
   sessionDone = false;
+  started = true;
   filter = 'missed';
   renderCard();
 }
@@ -799,7 +871,7 @@ document.addEventListener('keydown', e => {
 
 // Init
 loadProgress();
-shuffleCards();
+renderFilters();
 renderCard();
 
 // Mode hors ligne (service worker, uniquement sur http/https)
