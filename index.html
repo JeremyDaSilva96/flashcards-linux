@@ -133,6 +133,13 @@
       font-size: 0.95rem;
     }
     .validate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .validate-btn.pulse { animation: validatePulse 0.5s ease; }
+    @keyframes validatePulse {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.13); }
+      65% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
     .flashcard {
       position: relative;
       perspective: 1000px;
@@ -674,6 +681,13 @@ function renderFilters() {
   btnValidateFilters.textContent = hasSelection
     ? `Valider (${count})`
     : 'Valider';
+  if (hasSelection && !started) {
+    btnValidateFilters.classList.remove('pulse');
+    void btnValidateFilters.offsetWidth;
+    btnValidateFilters.classList.add('pulse');
+  } else {
+    btnValidateFilters.classList.remove('pulse');
+  }
 }
 
 function generateCards() {
