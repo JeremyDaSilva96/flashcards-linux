@@ -366,20 +366,33 @@
     .btn-danger.btn-action { background: #e74c3c; color: white; }
     .btn-danger.btn-action:hover:not(:disabled) { background: #c0392b; transform: scale(1.08); }
     .user-answer-section {
-      background: rgba(255,255,255,0.1);
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.28);
       border-radius: 8px;
-      padding: 10px 14px;
+      padding: 12px 16px;
       margin-bottom: 12px;
-      text-align: center;
+      min-height: 90px;
+      text-align: left;
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #f2f8ff;
+      overflow-x: auto;
     }
     .user-answer-section pre {
       margin: 0;
-      padding: 8px;
-      background: rgba(0,0,0,0.3);
-      border-radius: 6px;
-      font-size: 0.75rem;
+      padding: 0;
+      background: transparent;
+      border-radius: 0;
+      font-family: inherit;
+      font-size: 16px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-align: left;
       overflow-x: auto;
     }
+    .user-answer-section code { font-family: inherit; }
     .progress-bar {
       height: 6px;
       background: rgba(255, 255, 255, 0.18);
