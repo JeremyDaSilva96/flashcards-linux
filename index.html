@@ -201,9 +201,58 @@
       width: 100%;
       max-width: 500px;
     }
+    .face-scroll {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .face-scroll::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 42px;
+      background: linear-gradient(to bottom, transparent, rgba(14, 38, 65, 0.6));
+      border-radius: 0 0 8px 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .face-scroll.scrollable:not(.at-bottom)::after { opacity: 1; }
+    .scroll-indicator {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(14, 38, 65, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      line-height: 1;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      z-index: 2;
+      animation: scrollHintBounce 1.4s ease-in-out infinite;
+    }
+    .face-scroll.scrollable:not(.at-bottom) .scroll-indicator { display: flex; }
+    @keyframes scrollHintBounce {
+      0%, 100% { transform: translate(-50%, 0); }
+      50% { transform: translate(-50%, 4px); }
+    }
     .face-content {
       flex: 1;
       min-height: 0;
+      width: 100%;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -719,20 +768,26 @@ function renderCard() {
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front">
           <span class="card-category">${card.cat}</span>
-          <div class="face-content">
-            <p class="card-question">${formatQuestion(card.q)}</p>
-            <div class="answer-input-wrapper">
-              <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off">${escapeHtml(userAnswer)}</textarea>
+          <div class="face-scroll">
+            <div class="face-content">
+              <p class="card-question">${formatQuestion(card.q)}</p>
+              <div class="answer-input-wrapper">
+                <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off">${escapeHtml(userAnswer)}</textarea>
+              </div>
             </div>
+            <div class="scroll-indicator" aria-hidden="true">↓</div>
           </div>
         </div>
         <div class="flashcard-face flashcard-back">
           <span class="card-category">${card.cat}</span>
-          <div class="face-content">
-            ${userAnswer ? `<div class="user-answer-section">
-              <pre><code>${escapeHtml(userAnswer)}</code></pre>
-            </div>` : ''}
-            <div class="card-answer">${formatAnswer(card.a)}</div>
+          <div class="face-scroll">
+            <div class="face-content">
+              ${userAnswer ? `<div class="user-answer-section">
+                <pre><code>${escapeHtml(userAnswer)}</code></pre>
+              </div>` : ''}
+              <div class="card-answer">${formatAnswer(card.a)}</div>
+            </div>
+            <div class="scroll-indicator" aria-hidden="true">↓</div>
           </div>
           <div class="card-actions">
             <button class="btn-danger btn-action" data-action="missed" aria-label="Pas bon — Rejouer plus tard" title="Pas bon — Rejouer plus tard">✕</button>
@@ -742,6 +797,8 @@ function renderCard() {
       </div>
     </div>
   `;
+  
+  setupScrollIndicators();
   
   const flashcardEl = document.getElementById('flashcard');
   const textarea = document.getElementById('answer-input');
@@ -878,6 +935,27 @@ function formatQuestion(text) {
   return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
+function setupScrollIndicators() {
+  document.querySelectorAll('.face-scroll').forEach(wrap => {
+    const scroller = wrap.querySelector('.face-content');
+    if (!scroller) return;
+    const update = () => {
+      const overflows = scroller.scrollHeight > scroller.clientHeight + 2;
+      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 3;
+      wrap.classList.toggle('scrollable', overflows);
+      wrap.classList.toggle('at-bottom', !overflows || atBottom);
+    };
+    wrap._updateScroll = update;
+    scroller.onscroll = update;
+    update();
+    requestAnimationFrame(update);
+  });
+}
+
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.face-scroll').forEach(w => { if (w._updateScroll) w._updateScroll(); });
+});
+
 function updateUserAnswerDisplay() {
   const face = document.querySelector('.flashcard-back .face-content');
   if (!face) return;
@@ -900,6 +978,7 @@ function toggleFlip() {
   // On ne recrée pas la carte : la classe déclenche la rotation 3D
   updateUserAnswerDisplay();
   cardEl.classList.toggle('flipped', flipped);
+  requestAnimationFrame(setupScrollIndicators);
   const textarea = document.getElementById('answer-input');
   if (flipped) {
     if (textarea && document.activeElement === textarea) textarea.blur();
