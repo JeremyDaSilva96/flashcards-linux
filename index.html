@@ -204,8 +204,11 @@
       box-shadow: 0 6px 18px rgba(0,0,0,0.25);
     }
     .swipe-hint.show { opacity: 1; }
-    .swipe-hint.right { background: linear-gradient(145deg, #c3a8ff, #7c5cff 55%, #4a2ec4); }
-    .swipe-hint.left { background: linear-gradient(145deg, #ffd28f, #ff9638 55%, #d3520f); }
+    .swipe-hint.right {
+      background: linear-gradient(145deg, #ffffff, #e2f2ff 55%, #b6d9ff);
+      color: #123a66;
+    }
+    .swipe-hint.left { background: linear-gradient(145deg, #2f5f9e, #173f73 55%, #0a2445); }
     .flashcard-inner {
       display: grid;
       width: 100%;
@@ -462,22 +465,22 @@
       cursor: not-allowed;
     }
     .btn-success.btn-action {
-      background: linear-gradient(145deg, #c3a8ff 0%, #7c5cff 46%, #4a2ec4 100%);
-      color: white;
-      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 8px rgba(0, 0, 0, 0.2);
+      background: linear-gradient(145deg, #ffffff 0%, #e9f5ff 46%, #b9dcff 100%);
+      color: #123a66;
+      box-shadow: 0 8px 24px rgba(185, 220, 255, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -3px 8px rgba(18, 58, 102, 0.18);
     }
     .btn-danger.btn-action {
-      background: linear-gradient(145deg, #ffd28f 0%, #ff9638 46%, #d3520f 100%);
+      background: linear-gradient(145deg, #2f5f9e 0%, #173f73 46%, #0a2445 100%);
       color: white;
-      box-shadow: 0 8px 24px rgba(255, 150, 56, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 8px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 8px 24px rgba(10, 36, 69, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 8px rgba(0, 0, 0, 0.3);
     }
     @media (hover: hover) and (pointer: fine) {
       .btn-success.btn-action:hover:not(:disabled) {
-        background: linear-gradient(145deg, #d6c2ff 0%, #9075ff 46%, #5a3ad6 100%);
+        background: linear-gradient(145deg, #ffffff 0%, #f3f9ff 46%, #cbe6ff 100%);
         transform: scale(1.07);
       }
       .btn-danger.btn-action:hover:not(:disabled) {
-        background: linear-gradient(145deg, #ffe0ad 0%, #ffa954 46%, #de621d 100%);
+        background: linear-gradient(145deg, #3a6fae 0%, #1d4c86 46%, #0d2c52 100%);
         transform: scale(1.07);
       }
     }
