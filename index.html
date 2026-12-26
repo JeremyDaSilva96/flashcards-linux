@@ -138,8 +138,7 @@
       perspective: 1000px;
       width: 100%;
       max-width: 100%;
-      height: auto;
-      min-height: min(60dvh, 480px);
+      height: min(60dvh, 480px);
       cursor: pointer;
       touch-action: pan-y;
       transition: transform 0.25s ease;
@@ -173,7 +172,7 @@
       display: grid;
       width: 100%;
       max-width: 100%;
-      min-height: min(60dvh, 480px);
+      height: min(60dvh, 480px);
       text-align: center;
       transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
       transform-style: preserve-3d;
@@ -185,7 +184,7 @@
       grid-area: 1 / 1;
       width: 100%;
       max-width: 100%;
-      min-height: min(60dvh, 480px);
+      height: min(60dvh, 480px);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       display: flex;
@@ -204,10 +203,24 @@
     }
     .face-content {
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
+      justify-content: safe center;
       gap: 36px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+      padding-right: 2px;
+    }
+    .face-content::-webkit-scrollbar { width: 6px; }
+    .face-content::-webkit-scrollbar-track { background: transparent; }
+    .face-content::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.32);
+      border-radius: 3px;
     }
     .flashcard-front {
       background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
