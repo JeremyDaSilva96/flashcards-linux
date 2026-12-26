@@ -32,15 +32,22 @@
       background-attachment: fixed;
       color: #eaf2fb;
       min-height: 100dvh;
-      padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px) + var(--browser-bottom, 0px));
       touch-action: manipulation;
       overflow-x: hidden;
       overscroll-behavior-x: none;
     }
+    /* Sur iOS Safari (hors mode PWA), la barre d'outils du bas masque le contenu : on réserve sa place */
+    @supports (-webkit-touch-callout: none) {
+      @media (max-width: 600px) {
+        :root { --browser-bottom: 58px; }
+        html.standalone { --browser-bottom: 0px; }
+      }
+    }
     .container {
       max-width: 800px;
       margin: 0 auto;
-      min-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      min-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--browser-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 36px;
@@ -209,9 +216,9 @@
       gap: 36px;
     }
     .flashcard-front {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 34px rgba(0, 0, 0, 0.22);
     }
     .flashcard-back {
       background: linear-gradient(135deg, rgba(35, 90, 150, 0.55), rgba(18, 42, 70, 0.68));
@@ -232,6 +239,16 @@
       background: rgba(255, 255, 255, 0.12);
       border-radius: 20px;
       flex-shrink: 0;
+      width: auto;
+      max-width: 100%;
+      align-self: center;
+    }
+    .card-question code {
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+      font-size: 0.92em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.14);
     }
     .flashcard-back .card-category {
       background: rgba(255,255,255,0.2);
@@ -680,7 +697,7 @@ function renderCard() {
         <div class="flashcard-face flashcard-front">
           <span class="card-category">${card.cat}</span>
           <div class="face-content">
-            <p class="card-question">${escapeHtml(card.q)}</p>
+            <p class="card-question">${formatQuestion(card.q)}</p>
             <div class="answer-input-wrapper">
               <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off">${escapeHtml(userAnswer)}</textarea>
             </div>
@@ -814,6 +831,10 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;')
     .replace(/\n/g, '<br>');
+}
+
+function formatQuestion(text) {
+  return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 function updateUserAnswerDisplay() {
@@ -991,6 +1012,9 @@ document.addEventListener('keydown', e => {
 
 // Init
 loadProgress();
+if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
+  document.documentElement.classList.add('standalone');
+}
 renderFilters();
 renderCard();
 
