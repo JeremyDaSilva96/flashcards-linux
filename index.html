@@ -472,6 +472,7 @@ let missed = new Set();
 let flipped = false;
 let filter = null;
 let selectedFilters = new Set();
+let selectAll = false;
 let userAnswer = '';
 let sessionDone = false;
 let started = false;
@@ -523,9 +524,8 @@ function shuffleCards() {
 }
 
 function renderFilters() {
-  const allSelected = selectedFilters.size === categories.length;
   filterTags.innerHTML = `
-    <span class="filter-tag ${allSelected ? 'selected' : ''}" data-filter="all">Toutes (${CARDS.length})</span>
+    <span class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all">Toutes (${CARDS.length})</span>
     ${categories.map(cat => {
       const count = CARDS.filter(c => c.cat === cat).length;
       return `<span class="filter-tag ${selectedFilters.has(cat) ? 'selected' : ''}" data-filter="${cat}">${cat} (${count})</span>`;
@@ -535,27 +535,28 @@ function renderFilters() {
     tag.addEventListener('click', () => {
       const f = tag.dataset.filter;
       if (f === 'all') {
-        if (selectedFilters.size === categories.length) selectedFilters.clear();
-        else selectedFilters = new Set(categories);
-      } else if (selectedFilters.has(f)) {
-        selectedFilters.delete(f);
+        selectAll = !selectAll;
+        selectedFilters.clear();
       } else {
-        selectedFilters.add(f);
+        selectAll = false;
+        if (selectedFilters.has(f)) selectedFilters.delete(f);
+        else selectedFilters.add(f);
       }
       renderFilters();
     });
   });
   btnValidateFilters.classList.toggle('hidden', started);
-  const count = CARDS.filter(c => selectedFilters.has(c.cat)).length;
-  btnValidateFilters.disabled = selectedFilters.size === 0;
-  btnValidateFilters.textContent = selectedFilters.size > 0
+  const count = selectAll ? CARDS.length : CARDS.filter(c => selectedFilters.has(c.cat)).length;
+  const hasSelection = selectAll || selectedFilters.size > 0;
+  btnValidateFilters.disabled = !hasSelection;
+  btnValidateFilters.textContent = hasSelection
     ? `Générer les cartes (${count})`
     : 'Générer les cartes';
 }
 
 function generateCards() {
-  if (selectedFilters.size === 0) return;
-  if (selectedFilters.size === categories.length) {
+  if (!selectAll && selectedFilters.size === 0) return;
+  if (selectAll) {
     shuffleCards();
   } else {
     cards = CARDS.filter(c => selectedFilters.has(c.cat));
@@ -587,6 +588,7 @@ function goHome() {
   currentIndex = 0;
   filter = null;
   selectedFilters = new Set();
+  selectAll = false;
   filterTags.classList.remove('hidden');
   btnValidateFilters.classList.remove('hidden');
   renderFilters();
