@@ -45,6 +45,13 @@
       flex-direction: column;
       justify-content: center;
     }
+    /* Home : contenu compact, sans grands espaces */
+    .container.home { gap: 20px; }
+    .container.home #flashcard-container {
+      flex: 0 0 auto;
+      justify-content: flex-start;
+    }
+    .container.home .empty-state { padding: 12px 10px 0; }
     header {
       text-align: center;
       padding: 6px 0;
@@ -359,6 +366,7 @@
     .arrow-btn.home-btn svg { width: 22px; height: 22px; }
     @media (max-width: 600px) {
       .container { gap: 28px; }
+      .container.home { gap: 14px; }
       .flashcard-face { padding: 26px 18px; }
       .card-question { font-size: 1rem; }
       .card-answer pre { font-size: 0.75rem; padding: 10px; }
@@ -480,6 +488,7 @@ function saveProgress() {
 }
 
 const container = document.getElementById('flashcard-container');
+const containerEl = document.querySelector('.container');
 const progressBar = document.getElementById('progress-bar');
 const progressFill = document.getElementById('progress-fill');
 const filterTags = document.getElementById('filter-tags');
@@ -804,6 +813,7 @@ function prevCard() {
 }
 
 function updateUI() {
+  containerEl.classList.toggle('home', !started);
   progressBar.classList.toggle('hidden', !started);
   navArrows.classList.toggle('hidden', !started);
   const pct = (started && cards.length) ? ((currentIndex + 1) / cards.length * 100) : 0;
