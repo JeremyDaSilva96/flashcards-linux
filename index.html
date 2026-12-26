@@ -372,11 +372,11 @@
       <h1>Pencard</h1>
     </header>
 
-    <div class="filter-tags" id="filter-tags"></div>
-
     <div class="progress-bar hidden" id="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
 
     <div id="flashcard-container"></div>
+
+    <div class="filter-tags" id="filter-tags"></div>
 
     <div class="nav-arrows">
       <button class="arrow-btn" id="btn-prev" aria-label="Carte précédente">←</button>
@@ -567,7 +567,7 @@ function renderCard() {
     container.innerHTML = `
       <div class="empty-state">
         <h3>Choisis un filtre pour générer les cartes</h3>
-        <p>Sélectionne une catégorie ci-dessus pour commencer.</p>
+        <p>Sélectionne une catégorie ci-dessous pour commencer.</p>
       </div>
     `;
     updateUI();
