@@ -778,13 +778,11 @@ function renderDone() {
       <p>${count ? `Tu as ${count} erreur${count > 1 ? 's' : ''} à revoir.` : 'Aucune erreur à revoir, bravo !'}</p>
       <div class="done-actions">
         ${count ? `<button class="btn-review done-btn" id="btn-done-review">Revoir erreurs (${count})</button>` : ''}
-        <button class="btn-primary done-btn" id="btn-done-reset">Réinitialiser</button>
       </div>
     </div>
   `;
   const reviewBtn = document.getElementById('btn-done-review');
   if (reviewBtn) reviewBtn.addEventListener('click', reviewMissed);
-  document.getElementById('btn-done-reset').addEventListener('click', reset);
   updateUI();
 }
 
