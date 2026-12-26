@@ -74,41 +74,6 @@
     .btn-success:hover { background: #219a52; }
     .btn-danger { background: #e74c3c; color: white; }
     .btn-danger:hover { background: #c0392b; }
-    .filter-toggle-row {
-      display: flex;
-      justify-content: center;
-    }
-    .btn-filter {
-      padding: 6px 14px;
-      font-size: 0.8rem;
-      background: white;
-      color: #2c3e50;
-      border: 2px solid #ecf0f1;
-      border-radius: 20px;
-    }
-    .btn-filter:hover { border-color: #3498db; }
-    .btn-filter.active { background: #3498db; border-color: #3498db; color: white; }
-    .filter-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
-    }
-    .filter-tags.hidden { display: none; }
-    .filter-tag {
-      padding: 6px 12px;
-      background: white;
-      border: 2px solid #ecf0f1;
-      border-radius: 20px;
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .filter-tag.active, .filter-tag:hover {
-      border-color: #3498db;
-      background: #3498db;
-      color: white;
-    }
     .flashcard {
       position: relative;
       perspective: 1000px;
@@ -384,12 +349,6 @@
       <h1>Pencard</h1>
     </header>
 
-    <div class="filter-toggle-row">
-      <button class="btn-filter active" id="btn-toggle-filters" aria-expanded="true">🎛️ Filtres</button>
-    </div>
-
-    <div class="filter-tags" id="filter-tags"></div>
-
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
 
     <div id="flashcard-container"></div>
@@ -459,11 +418,9 @@ let currentIndex = 0;
 let learned = new Set();
 let missed = new Set();
 let flipped = false;
-let filter = null;
-let prevFilter = 'all';
+let filter = 'all';
 let userAnswer = '';
 let sessionDone = false;
-let started = false;
 
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
@@ -491,63 +448,16 @@ function saveProgress() {
 
 const container = document.getElementById('flashcard-container');
 const progressFill = document.getElementById('progress-fill');
-const filterTags = document.getElementById('filter-tags');
-const btnToggleFilters = document.getElementById('btn-toggle-filters');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
 const btnReset = document.getElementById('btn-reset');
 
-// Catégories uniques
-const categories = [...new Set(CARDS.map(c => c.cat))];
-
-function renderFilters() {
-  filterTags.innerHTML = `
-    <span class="filter-tag ${filter === 'all' ? 'active' : ''}" data-filter="all">Toutes (${CARDS.length})</span>
-    ${categories.map(cat => {
-      const count = CARDS.filter(c => c.cat === cat).length;
-      return `<span class="filter-tag ${filter === cat ? 'active' : ''}" data-filter="${cat}">${cat} (${count})</span>`;
-    }).join('')}
-  `;
-  document.querySelectorAll('.filter-tag').forEach(tag => {
-    tag.addEventListener('click', () => {
-      const newFilter = tag.dataset.filter;
-      if (newFilter === filter) return; // Déjà actif → rien
-      filter = newFilter;
-      applyFilter();
-      renderFilters();
-    });
-  });
-}
-
-function hideFilters() {
-  filterTags.classList.add('hidden');
-  btnToggleFilters.classList.remove('active');
-  btnToggleFilters.setAttribute('aria-expanded', 'false');
-}
-
-function applyFilter() {
-  const switchingToAll = filter === 'all' && (prevFilter !== 'all' || !started);
-  
-  if (filter === 'all') {
-    cards = [...CARDS];
-    // Mélanger au démarrage ou en arrivant SUR "Toutes" depuis un autre filtre
-    if (switchingToAll) {
-      for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-      }
-    }
-  } else {
-    cards = CARDS.filter(c => c.cat === filter);
+function shuffleCards() {
+  cards = [...CARDS];
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
   }
-  prevFilter = filter;
-  currentIndex = 0;
-  userAnswer = '';
-  sessionDone = false;
-  started = true;
-  hideFilters();
-  renderCard();
-  updateUI();
 }
 
 function renderDone() {
@@ -569,16 +479,6 @@ function renderDone() {
 }
 
 function renderCard() {
-  if (!started) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <h3>Choisis un filtre pour générer les cartes</h3>
-        <p>Sélectionne une catégorie ci-dessus pour commencer.</p>
-      </div>
-    `;
-    updateUI();
-    return;
-  }
   if (sessionDone && filter !== 'missed') {
     renderDone();
     return;
@@ -587,8 +487,8 @@ function renderCard() {
     const isReviewDone = filter === 'missed';
     container.innerHTML = `
       <div class="empty-state">
-        <h3>${isReviewDone ? 'Toutes les erreurs sont corrigées ! 🎉' : 'Aucune carte pour ce filtre'}</h3>
-        <p>${isReviewDone ? 'Clique sur « Toutes » pour continuer.' : 'Sélectionne un autre tag ou réinitialise.'}</p>
+        <h3>${isReviewDone ? 'Toutes les erreurs sont corrigées ! 🎉' : 'Aucune carte'}</h3>
+        <p>${isReviewDone ? 'Utilise 🔄 en bas pour recommencer le paquet.' : 'Utilise 🔄 en bas pour recommencer.'}</p>
       </div>
     `;
     updateUI();
@@ -777,7 +677,7 @@ function validateAndFlip() {
 }
 
 function nextCard() {
-  if (!started || sessionDone) return;
+  if (sessionDone) return;
   if (currentIndex < cards.length - 1) {
     currentIndex++;
     flipped = false;
@@ -790,7 +690,6 @@ function nextCard() {
 }
 
 function prevCard() {
-  if (!started) return;
   if (sessionDone) {
     sessionDone = false;
     currentIndex = cards.length - 1;
@@ -810,8 +709,8 @@ function prevCard() {
 function updateUI() {
   const pct = cards.length ? ((currentIndex + 1) / cards.length * 100) : 0;
   progressFill.style.width = `${pct}%`;
-  btnPrev.disabled = !started || (currentIndex === 0 && !sessionDone);
-  btnNext.disabled = !started || sessionDone;
+  btnPrev.disabled = currentIndex === 0 && !sessionDone;
+  btnNext.disabled = sessionDone;
 }
 
 function markLearned() {
@@ -849,36 +748,16 @@ function markMissed() {
   }
 }
 
-function shuffle() {
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-  currentIndex = 0;
-  flipped = false;
-  userAnswer = '';
-  renderCard();
-}
-
 function reset() {
   learned.clear();
   missed.clear();
   saveProgress();
-  cards = [...CARDS];
-  // Mélanger sur reset (filtre "Toutes")
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
+  shuffleCards();
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
   sessionDone = false;
-  started = true;
   filter = 'all';
-  prevFilter = 'all';
-  hideFilters();
-  renderFilters();
   renderCard();
 }
 
@@ -892,10 +771,7 @@ function reviewMissed() {
   flipped = false;
   userAnswer = '';
   sessionDone = false;
-  started = true;
   filter = 'missed';
-  hideFilters();
-  renderFilters();
   renderCard();
 }
 
@@ -903,13 +779,6 @@ function reviewMissed() {
 btnPrev.addEventListener('click', prevCard);
 btnNext.addEventListener('click', nextCard);
 btnReset.addEventListener('click', reset);
-
-// Afficher / masquer les filtres
-btnToggleFilters.addEventListener('click', () => {
-  const hidden = filterTags.classList.toggle('hidden');
-  btnToggleFilters.classList.toggle('active', !hidden);
-  btnToggleFilters.setAttribute('aria-expanded', String(!hidden));
-});
 
 // Keyboard
 document.addEventListener('keydown', e => {
@@ -930,7 +799,7 @@ document.addEventListener('keydown', e => {
 
 // Init
 loadProgress();
-renderFilters();
+shuffleCards();
 renderCard();
 
 // Mode hors ligne (service worker, uniquement sur http/https)
