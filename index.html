@@ -392,10 +392,65 @@
     .card-answer ul { margin: 10px 0; padding-left: 20px; }
     .card-answer li { margin: 5px 0; }
     .answer-input-wrapper {
+      position: relative;
       width: 100%;
       max-width: 500px;
       margin-top: auto;
       margin-bottom: 28px;
+      flex-shrink: 0;
+    }
+    .command-suggestions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 8px);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      background: rgba(10, 28, 48, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      z-index: 30;
+      max-height: 190px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    }
+    .command-suggestions.show { display: flex; }
+    .suggestion-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.06);
+      color: #eaf2fb;
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+      font-size: 15px;
+      line-height: 1.2;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .suggestion-item.active,
+    .suggestion-item:active {
+      background: rgba(92, 195, 255, 0.22);
+      border-color: rgba(92, 195, 255, 0.5);
+    }
+    .suggestion-item .suggestion-word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .suggestion-item .suggestion-prefix { color: #8fd4ff; font-weight: 700; }
+    .suggestion-item .suggestion-kind {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 0.68rem;
+      opacity: 0.55;
       flex-shrink: 0;
     }
     .answer-input {
@@ -912,6 +967,7 @@ function renderCard() {
               <p class="card-question">${formatQuestion(card.q)}</p>
               <div class="answer-input-wrapper">
                 <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off">${escapeHtml(userAnswer)}</textarea>
+                <div class="command-suggestions" id="command-suggestions" role="listbox" aria-label="Suggestions de commandes"></div>
               </div>
             </div>
             <div class="scroll-indicator" aria-hidden="true">↓</div>
@@ -952,6 +1008,7 @@ function renderCard() {
     textarea.addEventListener('keydown', e => {
       if (e.key === 'Escape') textarea.blur();
     });
+    setupCommandSuggestions(textarea);
   }
   
   // Swipe sur le verso : droite = Bon, gauche = Pas bon (seule la carte bouge)
@@ -1011,7 +1068,7 @@ function renderCard() {
 
   flashcardEl.addEventListener('click', e => {
     if (swiped) return;
-    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input')) validateAndFlip();
+    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input') && !e.target.closest('.command-suggestions')) validateAndFlip();
   });
   
   document.querySelectorAll('.btn-action').forEach(btn => {
@@ -1072,6 +1129,183 @@ function escapeHtml(text) {
 
 function formatQuestion(text) {
   return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+const COMMAND_SUGGESTIONS = (() => {
+  const extraCommands = [
+    'ls', 'cd', 'pwd', 'cat', 'less', 'more', 'head', 'tail', 'grep', 'egrep', 'find',
+    'locate', 'which', 'whereis', 'file', 'strings', 'xxd', 'base64', 'sort', 'uniq',
+    'wc', 'cut', 'tr', 'sed', 'awk', 'xargs', 'ps', 'top', 'htop', 'kill', 'pkill',
+    'chmod', 'chown', 'chgrp', 'umask', 'ln', 'cp', 'mv', 'rm', 'mkdir', 'rmdir', 'touch',
+    'tar', 'gzip', 'gunzip', 'bzip2', 'bunzip2', 'zip', 'unzip', 'ssh', 'scp', 'sftp',
+    'rsync', 'nc', 'netcat', 'nmap', 'curl', 'wget', 'openssl', 'ping', 'traceroute',
+    'dig', 'nslookup', 'ip', 'ifconfig', 'ss', 'netstat', 'iptables', 'ufw', 'sudo',
+    'su', 'id', 'whoami', 'passwd', 'useradd', 'usermod', 'groupadd', 'crontab',
+    'systemctl', 'service', 'apt', 'apt-get', 'dpkg', 'yum', 'dnf', 'pacman', 'env',
+    'export', 'alias', 'history', 'man', 'echo', 'printf', 'tee', 'diff', 'patch',
+    'vim', 'nano', 'vi', 'python3', 'python', 'gcc', 'make', 'git', 'docker', 'john',
+    'hydra', 'tcpdump'
+  ];
+  const extraFlags = [
+    '-r', '-R', '-i', '-a', '-l', '-n', '-v', '-f', '-p', '-q', '-u', '-c', '-x',
+    '-e', '-d', '-s', '-t', '-m', '-w', '-h', '-o', '-g', '-z', '-L', '-H', '-P',
+    '-A', '-E', '-F', '-type', '-name', '-iname', '-size', '-exec', '-perm', '-user',
+    '-group', '-maxdepth', '-mindepth', '-print', '-delete', '-connect', '-quiet',
+    '--help', '--version', '--verbose', '--quiet', '--force', '--recursive', '--output'
+  ];
+  const extraPaths = [
+    '/etc/passwd', '/etc/shadow', '/etc/hosts', '/etc/group', '/var/log/syslog',
+    '/var/log/auth.log', '/var/www/', '/var/www/html/', '/bin/bash', '/bin/sh',
+    '~/.ssh/id_rsa', '~/Documents/sshkey.private', '127.0.0.1', 'localhost',
+    '2>/dev/null', 'data.txt', 'data.bin', 'tokens.txt', 'adresses.txt', 'backup.pdf',
+    'exploit.sh', 'script.py', 'sshkey.private', 'secret/binary_data.bin',
+    'secret/encoded.b64', 'bandit14@bandit.labs.overthewire.org'
+  ];
+  const freq = new Map();
+  const kinds = new Map(); // 0 = commande, 1 = option, 2 = chemin/fichier
+  const add = (word, kind) => {
+    if (!word) return;
+    if (!kinds.has(word) || kind < kinds.get(word)) kinds.set(word, kind);
+    freq.set(word, (freq.get(word) || 0) + 1);
+  };
+  extraCommands.forEach(w => add(w, 0));
+  extraFlags.forEach(w => add(w, 1));
+  extraPaths.forEach(w => add(w, 2));
+  CARDS.forEach(card => {
+    const segments = card.a.match(/`([^`]+)`/g) || [];
+    segments.forEach(seg => {
+      seg.replace(/`/g, '').split('\n').forEach(line => {
+        const clean = line.replace(/\s+#.*$/, '').trim();
+        if (!clean) return;
+        clean.split(/\s+/).forEach((raw, i) => {
+          const tok = raw.replace(/^[("']+/, '').replace(/[)"',;]+$/, '');
+          if (!tok) return;
+          if (/^--?[A-Za-z0-9][A-Za-z0-9-]*$/.test(tok)) {
+            add(tok, 1);
+          } else if (/^[a-z][a-z0-9._-]*$/.test(tok)) {
+            if (i === 0 || /^[a-z]+_[a-z_]+$/.test(tok)) add(tok, 0);
+          } else if (/^[~./][^\s]*$/.test(tok) && tok.length > 1 && !/^\.+$/.test(tok)) {
+            add(tok, 2);
+          }
+        });
+      });
+    });
+  });
+  return [...kinds.entries()]
+    .map(([word, kind]) => ({ word, kind, count: freq.get(word) || 1 }))
+    .sort((a, b) => a.kind - b.kind || b.count - a.count || a.word.length - b.word.length || a.word.localeCompare(b.word));
+})();
+
+let suggestionState = null;
+
+function hideCommandSuggestions() {
+  const box = document.getElementById('command-suggestions');
+  if (box) {
+    box.classList.remove('show');
+    box.innerHTML = '';
+  }
+  suggestionState = null;
+}
+
+function renderCommandSuggestions() {
+  const box = document.getElementById('command-suggestions');
+  if (!box || !suggestionState) return;
+  const kindLabel = { 0: 'commande', 1: 'option', 2: 'chemin' };
+  const token = suggestionState.token;
+  box.innerHTML = suggestionState.items.map((item, i) => {
+    const rest = item.word.slice(token.length);
+    return `<button type="button" class="suggestion-item${i === suggestionState.active ? ' active' : ''}" data-index="${i}" role="option">
+      <span class="suggestion-word"><span class="suggestion-prefix">${escapeHtml(token)}</span>${escapeHtml(rest)}</span>
+      <span class="suggestion-kind">${kindLabel[item.kind] || ''}</span>
+    </button>`;
+  }).join('');
+  box.classList.add('show');
+}
+
+function updateCommandSuggestions() {
+  const ta = document.getElementById('answer-input');
+  const box = document.getElementById('command-suggestions');
+  if (!ta || !box) return;
+  if (document.activeElement !== ta) { hideCommandSuggestions(); return; }
+  const pos = ta.selectionStart ?? ta.value.length;
+  const before = ta.value.slice(0, pos);
+  const match = before.match(/([^\s]*)$/);
+  const token = match ? match[1] : '';
+  if (!token) { hideCommandSuggestions(); return; }
+  const lower = token.toLowerCase();
+  const items = [];
+  for (const item of COMMAND_SUGGESTIONS) {
+    const w = item.word;
+    if (w.length <= token.length) continue;
+    if (!w.toLowerCase().startsWith(lower)) continue;
+    if (lower.startsWith('-') && item.kind !== 1) continue;
+    if (!lower.startsWith('-') && item.kind === 1) continue;
+    items.push(item);
+    if (items.length >= 6) break;
+  }
+  if (!items.length) { hideCommandSuggestions(); return; }
+  suggestionState = { items, start: pos - token.length, end: pos, active: 0, token };
+  renderCommandSuggestions();
+}
+
+function applyCommandSuggestion(word) {
+  const ta = document.getElementById('answer-input');
+  if (!ta || !suggestionState) return;
+  const { start, end } = suggestionState;
+  const value = ta.value;
+  const after = value.slice(end);
+  const needsSpace = !after.startsWith(' ') && !after.startsWith('\n') && !after.startsWith('\t');
+  const insertion = word + (needsSpace ? ' ' : '');
+  ta.value = value.slice(0, start) + insertion + after;
+  const caret = start + insertion.length;
+  ta.setSelectionRange(caret, caret);
+  userAnswer = ta.value;
+  hideCommandSuggestions();
+  ta.focus();
+}
+
+function setupCommandSuggestions(textarea) {
+  if (!textarea) return;
+  const box = document.getElementById('command-suggestions');
+  textarea.addEventListener('input', updateCommandSuggestions);
+  textarea.addEventListener('click', updateCommandSuggestions);
+  textarea.addEventListener('focus', () => setTimeout(updateCommandSuggestions, 0));
+  textarea.addEventListener('blur', () => setTimeout(hideCommandSuggestions, 150));
+  textarea.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      hideCommandSuggestions();
+      textarea.blur();
+      return;
+    }
+    if (!suggestionState || !box || !box.classList.contains('show')) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      suggestionState.active = (suggestionState.active + 1) % suggestionState.items.length;
+      renderCommandSuggestions();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      suggestionState.active = (suggestionState.active - 1 + suggestionState.items.length) % suggestionState.items.length;
+      renderCommandSuggestions();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const item = suggestionState.items[suggestionState.active];
+      if (item) applyCommandSuggestion(item.word);
+    }
+  });
+  if (box) {
+    box.addEventListener('pointerdown', e => {
+      const btn = e.target.closest('.suggestion-item');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const item = suggestionState && suggestionState.items[Number(btn.dataset.index)];
+      if (item) applyCommandSuggestion(item.word);
+    });
+    box.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  }
 }
 
 function setupScrollIndicators() {
