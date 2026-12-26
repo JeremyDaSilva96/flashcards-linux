@@ -136,6 +136,8 @@
     .flashcard {
       position: relative;
       perspective: 1000px;
+      width: 100%;
+      max-width: 100%;
       height: auto;
       min-height: min(60dvh, 480px);
       cursor: pointer;
@@ -170,6 +172,7 @@
     .flashcard-inner {
       display: grid;
       width: 100%;
+      max-width: 100%;
       min-height: min(60dvh, 480px);
       text-align: center;
       transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
@@ -181,6 +184,7 @@
     .flashcard-face {
       grid-area: 1 / 1;
       width: 100%;
+      max-width: 100%;
       min-height: min(60dvh, 480px);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
@@ -190,15 +194,10 @@
       align-items: center;
       padding: 24px 20px;
       border-radius: 16px;
-      -webkit-backdrop-filter: blur(16px) saturate(140%);
-      backdrop-filter: blur(16px) saturate(140%);
       transition: background 0.2s ease, background-color 0.2s ease;
+      overflow: hidden;
     }
     /* Pendant la rotation 3D, les faces deviennent opaques pour éviter de voir le fond à travers */
-    .flashcard.flipping .flashcard-face {
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
     .flashcard.flipping .flashcard-front {
       background: linear-gradient(135deg, #244c74, #122c46);
     }
@@ -219,12 +218,12 @@
       gap: 36px;
     }
     .flashcard-front {
-      background: rgba(255, 255, 255, 0.11);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
       border: 1px solid rgba(255, 255, 255, 0.36);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 34px rgba(0, 0, 0, 0.22);
     }
     .flashcard-back {
-      background: linear-gradient(135deg, rgba(35, 90, 150, 0.55), rgba(18, 42, 70, 0.68));
+      background: linear-gradient(135deg, rgba(56, 118, 180, 0.78), rgba(18, 45, 76, 0.86));
       border: 1px solid rgba(255, 255, 255, 0.24);
       color: white;
       transform: rotateY(180deg);
@@ -264,6 +263,7 @@
       max-width: 100%;
       margin-bottom: 28px;
       flex-shrink: 0;
+      overflow-wrap: anywhere;
     }
     .card-answer {
       font-size: 0.95rem;
@@ -271,6 +271,14 @@
       text-align: center;
       max-width: 100%;
       width: 100%;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .card-answer p { margin: 8px 0; }
+    .card-answer code {
+      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
     .card-answer pre {
       background: rgba(0,0,0,0.3);
@@ -281,9 +289,7 @@
       margin: 10px 0;
       font-size: 0.8rem;
       line-height: 1.5;
-    }
-    .card-answer code {
-      font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+      white-space: pre-wrap;
     }
     .card-answer ul { margin: 10px 0; padding-left: 20px; }
     .card-answer li { margin: 5px 0; }
@@ -811,19 +817,38 @@ function renderCard() {
   updateUI();
 }
 
-function formatAnswer(text) {
+function formatInline(text) {
   return text
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/\n\n/g, '</p><p>')
-    .replace(/\n/g, '<br>')
-    .replace(/^(.+)$/, '<p>$1</p>')
-    .replace(/<p>(#{1,6}\s.+)<\/p>/g, '<h4>$1</h4>')
-    .replace(/<p>\- (.+)<\/p>/g, '<li>$1</li>')
-    .replace(/(<li>.*<\/li>)/g, '<ul>$1</ul>')
-    .replace(/<p>\s*<pre>/g, '<pre>')
-    .replace(/<\/pre>\s*<\/p>/g, '</pre>');
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+function formatAnswer(text) {
+  return text.split('\n\n').map(block => {
+    let html = '';
+    let listOpen = false;
+    let para = [];
+    const flushPara = () => {
+      if (para.length) {
+        html += `<p>${para.map(formatInline).join('<br>')}</p>`;
+        para = [];
+      }
+    };
+    block.split('\n').forEach(line => {
+      if (/^- /.test(line)) {
+        flushPara();
+        if (!listOpen) { html += '<ul>'; listOpen = true; }
+        html += `<li>${formatInline(line.slice(2))}</li>`;
+      } else {
+        if (listOpen) { html += '</ul>'; listOpen = false; }
+        para.push(line);
+      }
+    });
+    flushPara();
+    if (listOpen) html += '</ul>';
+    return html;
+  }).join('');
 }
 
 function escapeHtml(text) {
