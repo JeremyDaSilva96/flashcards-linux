@@ -511,14 +511,18 @@
       justify-content: center;
       box-shadow: 0 4px 14px rgba(0,0,0,0.1);
     }
-    .arrow-btn:hover:not(:disabled) { border-color: #3498db; color: #3498db; transform: translateY(-1px); }
+    .arrow-btn:focus { outline: none; }
+    .arrow-btn:focus-visible { outline: 2px solid #5cc3ff; outline-offset: 2px; }
+    @media (hover: hover) and (pointer: fine) {
+      .arrow-btn:hover:not(:disabled) { border-color: #3498db; color: #3498db; transform: translateY(-1px); }
+      .arrow-btn.reset-btn:hover svg { transform: rotate(90deg); }
+    }
     .arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .arrow-btn.reset-btn svg {
       width: 24px;
       height: 24px;
       transition: transform 0.4s ease;
     }
-    .arrow-btn.reset-btn:hover svg { transform: rotate(90deg); }
     .arrow-btn.reset-btn:active svg { transform: rotate(-180deg); }
     .arrow-btn.home-btn svg { width: 22px; height: 22px; }
     @media (max-width: 600px) {
@@ -1137,10 +1141,11 @@ function reviewMissed() {
 }
 
 // Events
-btnPrev.addEventListener('click', prevCard);
-btnNext.addEventListener('click', nextCard);
-btnReset.addEventListener('click', reset);
-btnHome.addEventListener('click', goHome);
+const blurTarget = (fn) => (e) => { e.currentTarget.blur(); fn(e); };
+btnPrev.addEventListener('click', blurTarget(prevCard));
+btnNext.addEventListener('click', blurTarget(nextCard));
+btnReset.addEventListener('click', blurTarget(reset));
+btnHome.addEventListener('click', blurTarget(goHome));
 btnValidateFilters.addEventListener('click', generateCards);
 
 // Keyboard
