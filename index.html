@@ -331,6 +331,7 @@
       max-width: 500px;
       margin: 0 auto;
     }
+    .nav-arrows.hidden { display: none; }
     .arrow-btn {
       width: 56px;
       height: 56px;
@@ -378,7 +379,7 @@
 
     <div class="filter-tags" id="filter-tags"></div>
 
-    <div class="nav-arrows">
+    <div class="nav-arrows hidden" id="nav-arrows">
       <button class="arrow-btn" id="btn-prev" aria-label="Carte précédente">←</button>
       <button class="arrow-btn home-btn" id="btn-home" aria-label="Revenir au choix des filtres" title="Choix des filtres">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -482,6 +483,7 @@ const container = document.getElementById('flashcard-container');
 const progressBar = document.getElementById('progress-bar');
 const progressFill = document.getElementById('progress-fill');
 const filterTags = document.getElementById('filter-tags');
+const navArrows = document.getElementById('nav-arrows');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
 const btnReset = document.getElementById('btn-reset');
@@ -803,6 +805,7 @@ function prevCard() {
 
 function updateUI() {
   progressBar.classList.toggle('hidden', !started);
+  navArrows.classList.toggle('hidden', !started);
   const pct = (started && cards.length) ? ((currentIndex + 1) / cards.length * 100) : 0;
   progressFill.style.width = `${pct}%`;
   btnPrev.disabled = !started || (currentIndex === 0 && !sessionDone);
