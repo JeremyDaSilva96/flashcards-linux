@@ -631,6 +631,7 @@ const CARDS = [
 
 // État
 let cards = [...CARDS];
+let generatedDeck = [];
 let currentIndex = 0;
 let learned = new Set();
 let missed = new Set();
@@ -738,6 +739,7 @@ function generateCards() {
     const j = Math.floor(Math.random() * (i + 1));
     [cards[i], cards[j]] = [cards[j], cards[i]];
   }
+  generatedDeck = [...cards];
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
@@ -1124,10 +1126,19 @@ function markMissed() {
 }
 
 function reset() {
-  learned.clear();
-  missed.clear();
+  // Ne réinitialise que les cartes du paquet généré (les autres catégories gardent leur progression)
+  const scope = generatedDeck.length ? generatedDeck : cards;
+  const questions = new Set(scope.map(c => c.q));
+  questions.forEach(q => {
+    learned.delete(q);
+    missed.delete(q);
+  });
   saveProgress();
-  shuffleCards();
+  cards = [...scope];
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
@@ -1143,6 +1154,7 @@ function reviewMissed() {
     return;
   }
   cards = CARDS.filter(c => missed.has(c.q));
+  generatedDeck = [...cards];
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
