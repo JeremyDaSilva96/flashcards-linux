@@ -372,11 +372,6 @@
       margin-bottom: 12px;
       text-align: center;
     }
-    .user-answer-section h4 {
-      font-size: 0.8rem;
-      opacity: 0.9;
-      margin-bottom: 6px;
-    }
     .user-answer-section pre {
       margin: 0;
       padding: 8px;
@@ -722,7 +717,6 @@ function renderCard() {
           <span class="card-category">${card.cat}</span>
           <div class="face-content">
             ${userAnswer ? `<div class="user-answer-section">
-              <h4>📝 Ta réponse :</h4>
               <pre><code>${escapeHtml(userAnswer)}</code></pre>
             </div>` : ''}
             <div class="card-answer">${formatAnswer(card.a)}</div>
@@ -877,7 +871,6 @@ function updateUserAnswerDisplay() {
   const existing = face.querySelector('.user-answer-section');
   if (userAnswer) {
     const html = `<div class="user-answer-section">
-      <h4>📝 Ta réponse :</h4>
       <pre><code>${escapeHtml(userAnswer)}</code></pre>
     </div>`;
     if (existing) existing.outerHTML = html;
