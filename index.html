@@ -98,12 +98,18 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .filter-tag.active, .filter-tag:hover {
+    .filter-tag.selected, .filter-tag:hover {
       border-color: #3498db;
       background: #3498db;
       color: white;
     }
-    .filter-tags.hidden { display: none; }
+    .filter-tags.hidden, .validate-btn.hidden { display: none; }
+    .validate-btn {
+      align-self: center;
+      padding: 12px 28px;
+      font-size: 0.95rem;
+    }
+    .validate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .flashcard {
       position: relative;
       perspective: 1000px;
@@ -391,6 +397,8 @@
 
     <div class="filter-tags" id="filter-tags"></div>
 
+    <button class="btn-primary validate-btn hidden" id="btn-validate-filters">Générer les cartes</button>
+
     <div class="nav-arrows hidden" id="nav-arrows">
       <button class="arrow-btn" id="btn-prev" aria-label="Carte précédente">←</button>
       <button class="arrow-btn home-btn" id="btn-home" aria-label="Revenir au choix des filtres" title="Choix des filtres">
@@ -463,6 +471,7 @@ let learned = new Set();
 let missed = new Set();
 let flipped = false;
 let filter = null;
+let selectedFilters = new Set();
 let userAnswer = '';
 let sessionDone = false;
 let started = false;
@@ -496,6 +505,7 @@ const containerEl = document.querySelector('.container');
 const progressBar = document.getElementById('progress-bar');
 const progressFill = document.getElementById('progress-fill');
 const filterTags = document.getElementById('filter-tags');
+const btnValidateFilters = document.getElementById('btn-validate-filters');
 const navArrows = document.getElementById('nav-arrows');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
@@ -513,34 +523,57 @@ function shuffleCards() {
 }
 
 function renderFilters() {
+  const allSelected = selectedFilters.size === categories.length;
   filterTags.innerHTML = `
-    <span class="filter-tag" data-filter="all">Toutes (${CARDS.length})</span>
+    <span class="filter-tag ${allSelected ? 'selected' : ''}" data-filter="all">Toutes (${CARDS.length})</span>
     ${categories.map(cat => {
       const count = CARDS.filter(c => c.cat === cat).length;
-      return `<span class="filter-tag" data-filter="${cat}">${cat} (${count})</span>`;
+      return `<span class="filter-tag ${selectedFilters.has(cat) ? 'selected' : ''}" data-filter="${cat}">${cat} (${count})</span>`;
     }).join('')}
   `;
   document.querySelectorAll('.filter-tag').forEach(tag => {
     tag.addEventListener('click', () => {
-      filter = tag.dataset.filter;
-      applyFilter();
+      const f = tag.dataset.filter;
+      if (f === 'all') {
+        if (selectedFilters.size === categories.length) selectedFilters.clear();
+        else selectedFilters = new Set(categories);
+      } else if (selectedFilters.has(f)) {
+        selectedFilters.delete(f);
+      } else {
+        selectedFilters.add(f);
+      }
+      renderFilters();
     });
   });
+  btnValidateFilters.classList.toggle('hidden', started);
+  const count = CARDS.filter(c => selectedFilters.has(c.cat)).length;
+  btnValidateFilters.disabled = selectedFilters.size === 0;
+  btnValidateFilters.textContent = selectedFilters.size > 0
+    ? `Générer les cartes (${count})`
+    : 'Générer les cartes';
 }
 
-function applyFilter() {
-  if (filter === 'all') {
+function generateCards() {
+  if (selectedFilters.size === 0) return;
+  if (selectedFilters.size === categories.length) {
     shuffleCards();
   } else {
-    cards = CARDS.filter(c => c.cat === filter);
+    cards = CARDS.filter(c => selectedFilters.has(c.cat));
+  }
+  // Mélange le paquet généré
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
   }
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
   sessionDone = false;
   started = true;
-  // Les filtres ne servent qu'au premier écran : on les retire après le choix
+  filter = 'all';
+  // Les filtres ne servent qu'au premier écran : on les retire après validation
   filterTags.classList.add('hidden');
+  btnValidateFilters.classList.add('hidden');
   renderCard();
   updateUI();
 }
@@ -553,7 +586,9 @@ function goHome() {
   userAnswer = '';
   currentIndex = 0;
   filter = null;
+  selectedFilters = new Set();
   filterTags.classList.remove('hidden');
+  btnValidateFilters.classList.remove('hidden');
   renderFilters();
   renderCard();
   updateUI();
@@ -581,8 +616,8 @@ function renderCard() {
   if (!started) {
     container.innerHTML = `
       <div class="empty-state">
-        <h3>Choisis un filtre pour générer les cartes</h3>
-        <p>Sélectionne une catégorie ci-dessous pour commencer.</p>
+        <h3>Choisis un ou plusieurs filtres pour générer les cartes</h3>
+        <p>Sélectionne une ou plusieurs catégories ci-dessous puis valide.</p>
       </div>
     `;
     updateUI();
@@ -828,6 +863,7 @@ function updateUI() {
 }
 
 function markLearned() {
+  if (!started || sessionDone || !cards[currentIndex]) return;
   const card = cards[currentIndex];
   learned.add(card.q);
   missed.delete(card.q);
@@ -845,6 +881,7 @@ function markLearned() {
 }
 
 function markMissed() {
+  if (!started || sessionDone || !cards[currentIndex]) return;
   const card = cards[currentIndex];
   missed.add(card.q);
   learned.delete(card.q);
@@ -896,6 +933,7 @@ btnPrev.addEventListener('click', prevCard);
 btnNext.addEventListener('click', nextCard);
 btnReset.addEventListener('click', reset);
 btnHome.addEventListener('click', goHome);
+btnValidateFilters.addEventListener('click', generateCards);
 
 // Keyboard
 document.addEventListener('keydown', e => {
