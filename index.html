@@ -1293,6 +1293,10 @@ function setupCommandSuggestions(textarea) {
       e.preventDefault();
       suggestionState.active = (suggestionState.active - 1 + suggestionState.items.length) % suggestionState.items.length;
       renderCommandSuggestions();
+    } else if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      const item = suggestionState.items[suggestionState.active];
+      if (item) applyCommandSuggestion(item.word);
     } else if (e.key === 'Tab') {
       e.preventDefault();
       const item = suggestionState.items[suggestionState.active];
