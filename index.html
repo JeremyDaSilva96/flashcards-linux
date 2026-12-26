@@ -141,9 +141,6 @@
       cursor: pointer;
       touch-action: pan-y;
       transition: transform 0.25s ease;
-      border-radius: 16px;
-      -webkit-backdrop-filter: blur(16px) saturate(140%);
-      backdrop-filter: blur(16px) saturate(140%);
     }
     .flashcard.dragging { transition: none; }
     .swipe-hint {
@@ -193,9 +190,15 @@
       align-items: center;
       padding: 24px 20px;
       border-radius: 16px;
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(140%);
       transition: background 0.2s ease, background-color 0.2s ease;
     }
     /* Pendant la rotation 3D, les faces deviennent opaques pour éviter de voir le fond à travers */
+    .flashcard.flipping .flashcard-face {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
     .flashcard.flipping .flashcard-front {
       background: linear-gradient(135deg, #244c74, #122c46);
     }
