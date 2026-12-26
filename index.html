@@ -206,6 +206,9 @@
     }
     .flashcard:not(.flipped) .flashcard-back { pointer-events: none; }
     .flashcard.flipped .flashcard-front { pointer-events: none; }
+    /* Une seule face est affichée à la fois (évite le verso fantôme pendant la rotation sur Safari) */
+    .flashcard.face-front .flashcard-back { visibility: hidden; }
+    .flashcard.face-back .flashcard-front { visibility: hidden; }
     .flashcard-face > * {
       width: 100%;
       max-width: 500px;
@@ -534,7 +537,8 @@ let selectAll = false;
 let userAnswer = '';
 let sessionDone = false;
 let started = false;
-let flipTimer = null;
+let flipMidTimer = null;
+let flipEndTimer = null;
 
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
@@ -700,7 +704,7 @@ function renderCard() {
   }
   const card = cards[currentIndex];
   container.innerHTML = `
-    <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard">
+    <div class="flashcard ${flipped ? 'flipped face-back' : 'face-front'}" id="flashcard">
       <div class="swipe-hint" id="swipe-hint"></div>
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front">
@@ -887,10 +891,22 @@ function toggleFlip() {
   if (!cardEl) { renderCard(); return; }
   // On ne recrée pas la carte : la classe déclenche la rotation 3D
   updateUserAnswerDisplay();
-  clearTimeout(flipTimer);
+  clearTimeout(flipMidTimer);
+  clearTimeout(flipEndTimer);
   cardEl.classList.add('flipping');
+  const showBack = flipped;
+  const outgoing = showBack ? 'face-front' : 'face-back';
+  const incoming = showBack ? 'face-back' : 'face-front';
+  // Première moitié de la rotation : on montre la face de départ
+  cardEl.classList.remove(incoming);
+  cardEl.classList.add(outgoing);
   cardEl.classList.toggle('flipped', flipped);
-  flipTimer = setTimeout(() => cardEl.classList.remove('flipping'), 650);
+  // À mi-rotation (carte vue par la tranche), on échange la face visible
+  flipMidTimer = setTimeout(() => {
+    cardEl.classList.remove(outgoing);
+    cardEl.classList.add(incoming);
+  }, 300);
+  flipEndTimer = setTimeout(() => cardEl.classList.remove('flipping'), 650);
   const textarea = document.getElementById('answer-input');
   if (flipped) {
     if (textarea && document.activeElement === textarea) textarea.blur();
