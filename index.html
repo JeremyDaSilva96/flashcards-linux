@@ -312,6 +312,7 @@
       margin: 0;
       overflow: hidden;
     }
+    .progress-bar.hidden { display: none; }
     .progress-fill {
       height: 100%;
       background: linear-gradient(90deg, #3498db, #27ae60);
@@ -373,7 +374,7 @@
 
     <div class="filter-tags" id="filter-tags"></div>
 
-    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
+    <div class="progress-bar hidden" id="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
 
     <div id="flashcard-container"></div>
 
@@ -478,6 +479,7 @@ function saveProgress() {
 }
 
 const container = document.getElementById('flashcard-container');
+const progressBar = document.getElementById('progress-bar');
 const progressFill = document.getElementById('progress-fill');
 const filterTags = document.getElementById('filter-tags');
 const btnPrev = document.getElementById('btn-prev');
@@ -800,6 +802,7 @@ function prevCard() {
 }
 
 function updateUI() {
+  progressBar.classList.toggle('hidden', !started);
   const pct = (started && cards.length) ? ((currentIndex + 1) / cards.length * 100) : 0;
   progressFill.style.width = `${pct}%`;
   btnPrev.disabled = !started || (currentIndex === 0 && !sessionDone);
