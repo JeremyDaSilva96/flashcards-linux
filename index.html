@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#122c46">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pencard">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +21,7 @@
       text-size-adjust: 100%;
       overflow-x: hidden;
       overscroll-behavior-x: none;
+      background: #122c46;
     }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -31,7 +32,7 @@
       background-attachment: fixed;
       color: #eaf2fb;
       min-height: 100dvh;
-      padding: 24px;
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
       touch-action: manipulation;
       overflow-x: hidden;
       overscroll-behavior-x: none;
@@ -39,7 +40,7 @@
     .container {
       max-width: 800px;
       margin: 0 auto;
-      min-height: calc(100dvh - 48px);
+      min-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 36px;
