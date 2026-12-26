@@ -770,9 +770,14 @@ function goHome() {
   updateUI();
 }
 
+function packMissedCount() {
+  const scope = generatedDeck.length ? generatedDeck : CARDS;
+  return scope.filter(c => missed.has(c.q)).length;
+}
+
 function renderDone() {
   if (filter === 'missed') {
-    const count = missed.size;
+    const count = packMissedCount();
     if (count === 0) {
       container.innerHTML = `
         <div class="empty-state">
@@ -795,7 +800,7 @@ function renderDone() {
     updateUI();
     return;
   }
-  const count = missed.size;
+  const count = packMissedCount();
   container.innerHTML = `
     <div class="empty-state">
       <h3>🎉 Toutes les cartes ont été vues !</h3>
@@ -1156,12 +1161,13 @@ function reset() {
 }
 
 function reviewMissed() {
-  if (missed.size === 0) {
+  const pack = generatedDeck.length ? generatedDeck : CARDS;
+  const reviewCards = pack.filter(c => missed.has(c.q));
+  if (reviewCards.length === 0) {
     alert('Aucune erreur à revoir ! 🎉');
     return;
   }
-  cards = CARDS.filter(c => missed.has(c.q));
-  generatedDeck = [...cards];
+  cards = reviewCards;
   currentIndex = 0;
   flipped = false;
   userAnswer = '';
