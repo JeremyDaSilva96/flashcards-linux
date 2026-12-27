@@ -641,16 +641,17 @@
     }
     @keyframes confettiBurst {
       0% {
-        opacity: 1;
-        transform: translate(-50%, -50%) translate(0, 0) scale(0.4) rotate(0deg);
+        opacity: 0;
+        transform: translate(-50%, -50%) translate(0, 0) scale(0.35) rotate(0deg);
       }
-      60% {
+      10% {
         opacity: 1;
-        transform: translate(-50%, -50%) translate(calc(var(--tx) * 0.88), var(--ty)) scale(1) rotate(var(--spin));
+        transform: translate(-50%, -50%) translate(calc(var(--tx) * 0.1), calc(var(--ty) * 0.1)) scale(1) rotate(calc(var(--spin) * 0.15));
       }
+      70% { opacity: 1; }
       100% {
         opacity: 0;
-        transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 48px)) scale(0.85) rotate(calc(var(--spin) * 1.25));
+        transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 40px)) scale(0.9) rotate(var(--spin));
       }
     }
     .done-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
@@ -949,28 +950,53 @@ function launchConfetti() {
   const layer = document.createElement('div');
   layer.className = 'confetti-layer';
   layer.setAttribute('aria-hidden', 'true');
-  const anchor = document.querySelector('.empty-state');
-  const rect = anchor ? anchor.getBoundingClientRect() : null;
-  const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-  const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+  // Boîte englobante du texte (titre + sous-titre + bouton) pour que les confettis partent hors du texte
+  const textEls = Array.from(document.querySelectorAll('.empty-state .done-title, .empty-state .done-sub, .empty-state .done-actions'));
+  let box = null;
+  textEls.forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if (!box) box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    else {
+      box.left = Math.min(box.left, r.left);
+      box.top = Math.min(box.top, r.top);
+      box.right = Math.max(box.right, r.right);
+      box.bottom = Math.max(box.bottom, r.bottom);
+    }
+  });
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const cx = box ? (box.left + box.right) / 2 : vw / 2;
+  const cy = box ? (box.top + box.bottom) / 2 : vh / 2;
+  const hw = box ? (box.right - box.left) / 2 : 0;
+  const hh = box ? (box.bottom - box.top) / 2 : 0;
   const colors = ['#5cc3ff', '#8fd4ff', '#e9f5ff', '#c3a8ff', '#ffd28f', '#ffffff'];
-  const count = 64;
-  const maxRadius = Math.min(Math.max(window.innerWidth * 0.55, 150), 340);
+  const count = 72;
+  const diag = Math.hypot(vw, vh);
   for (let i = 0; i < count; i++) {
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
-    const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-    const distance = 70 + Math.random() * (maxRadius - 70);
-    const tx = Math.cos(angle) * distance;
-    const ty = Math.sin(angle) * distance;
-    piece.style.left = cx + 'px';
-    piece.style.top = cy + 'px';
+    const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    // Point de départ sur une ellipse juste à l'extérieur du bloc de texte
+    const margin = 16 + Math.random() * 16;
+    const rx = hw + margin;
+    const ry = hh + margin;
+    const sx = cx + cos * rx;
+    const sy = cy + sin * ry;
+    // Propagation loin : jusqu'à ~70 % de la diagonale de l'écran
+    const distance = 160 + Math.random() * diag * 0.55;
+    const tx = cos * distance;
+    const ty = sin * distance;
+    piece.style.left = sx + 'px';
+    piece.style.top = sy + 'px';
     piece.style.background = colors[i % colors.length];
     piece.style.setProperty('--tx', tx.toFixed(1) + 'px');
     piece.style.setProperty('--ty', ty.toFixed(1) + 'px');
     piece.style.setProperty('--spin', (Math.random() * 1080 - 540) + 'deg');
-    piece.style.setProperty('--dur', (1.1 + Math.random() * 0.8) + 's');
-    piece.style.setProperty('--delay', (Math.random() * 0.12) + 's');
+    piece.style.setProperty('--dur', (1.25 + Math.random() * 0.8) + 's');
+    piece.style.setProperty('--delay', (Math.random() * 0.1) + 's');
     if (i % 3 === 0) {
       piece.style.borderRadius = '50%';
       piece.style.width = '8px';
