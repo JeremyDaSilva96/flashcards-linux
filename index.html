@@ -1028,6 +1028,13 @@ function launchConfetti() {
 }
 
 function renderDone() {
+  const homeBtnHtml = `<button class="btn-primary done-btn" id="btn-done-home">Retour à l'accueil</button>`;
+  const bindDoneButtons = () => {
+    const reviewBtn = document.getElementById('btn-done-review');
+    if (reviewBtn) reviewBtn.addEventListener('click', reviewMissed);
+    const homeBtn = document.getElementById('btn-done-home');
+    if (homeBtn) homeBtn.addEventListener('click', goHome);
+  };
   if (filter === 'missed') {
     const count = packMissedCount();
     if (count === 0) {
@@ -1035,8 +1042,12 @@ function renderDone() {
         <div class="empty-state">
           <h3 class="done-title">Sans faute, tout est corrigé !</h3>
           <p class="done-sub">Utilise l'icône de réinitialisation en bas pour recommencer le paquet.</p>
+          <div class="done-actions">
+            ${homeBtnHtml}
+          </div>
         </div>
       `;
+      bindDoneButtons();
       launchConfetti();
     } else {
       container.innerHTML = `
@@ -1045,10 +1056,11 @@ function renderDone() {
           <p class="done-sub">Encore ${count} erreur${count > 1 ? 's' : ''} à revoir.</p>
           <div class="done-actions">
             <button class="btn-review done-btn" id="btn-done-review">${count > 1 ? 'Revoir erreurs' : "Revoir l'erreur"}</button>
+            ${homeBtnHtml}
           </div>
         </div>
       `;
-      document.getElementById('btn-done-review').addEventListener('click', reviewMissed);
+      bindDoneButtons();
     }
     updateUI();
     return;
@@ -1060,11 +1072,11 @@ function renderDone() {
       <p class="done-sub">${count ? `${count} erreur${count > 1 ? 's' : ''} à revoir.` : 'Sans faute, zéro erreur.'}</p>
       <div class="done-actions">
         ${count ? `<button class="btn-review done-btn" id="btn-done-review">${count > 1 ? 'Revoir erreurs' : "Revoir l'erreur"}</button>` : ''}
+        ${homeBtnHtml}
       </div>
     </div>
   `;
-  const reviewBtn = document.getElementById('btn-done-review');
-  if (reviewBtn) reviewBtn.addEventListener('click', reviewMissed);
+  bindDoneButtons();
   if (count === 0) launchConfetti();
   updateUI();
 }
