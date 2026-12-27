@@ -1482,17 +1482,34 @@ function setupCommandSuggestions(textarea) {
     }
   });
   if (box) {
+    // Ne pas intercepter le toucher sur un élément : on distingue un tap (sélection) d'un glissement (défilement de la liste)
+    let startY = null;
+    let moved = false;
     box.addEventListener('pointerdown', e => {
-      const btn = e.target.closest('.suggestion-item');
-      if (!btn) return;
-      e.preventDefault();
+      startY = e.clientY;
+      moved = false;
       e.stopPropagation();
-      const item = suggestionState && suggestionState.items[Number(btn.dataset.index)];
-      if (item) applyCommandSuggestion(item.word);
+      // À la souris uniquement, empêche la perte de focus du textarea (sur mobile, preventDefault bloquerait le scroll)
+      if (e.pointerType === 'mouse') e.preventDefault();
+    });
+    box.addEventListener('pointermove', e => {
+      if (startY !== null && Math.abs(e.clientY - startY) > 8) moved = true;
+    });
+    box.addEventListener('pointerup', e => {
+      e.stopPropagation();
+      startY = null;
+    });
+    box.addEventListener('pointercancel', () => {
+      startY = null;
     });
     box.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
+      if (moved) { moved = false; return; }
+      const btn = e.target.closest('.suggestion-item');
+      if (!btn) return;
+      const item = suggestionState && suggestionState.items[Number(btn.dataset.index)];
+      if (item) applyCommandSuggestion(item.word);
     });
   }
   const refit = () => { if (suggestionState) renderCommandSuggestions(); };
