@@ -2,20 +2,30 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#122c46">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pencard">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <title>Pencard</title>
   <style>
+    @font-face {
+      font-family: 'Orbitron';
+      font-style: normal;
+      font-weight: 400 900;
+      font-display: swap;
+      src: url('./orbitron-latin.woff2') format('woff2');
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    :root {
+      /* Voiles sombres à gauche des dégradés clairs : contraste du texte blanc renforcé */
+      --veil-warm: linear-gradient(135deg, rgba(8, 25, 45, 0.54) 0%, rgba(8, 25, 45, 0.45) 48%, rgba(8, 25, 45, 0.35) 100%);
+      --veil-cool: linear-gradient(135deg, rgba(8, 25, 45, 0.46) 0%, rgba(8, 25, 45, 0.29) 48%, rgba(8, 25, 45, 0.13) 100%);
+    }
     html {
       -webkit-text-size-adjust: 100%;
       text-size-adjust: 100%;
@@ -35,9 +45,8 @@
         radial-gradient(circle at 20% 10%, rgba(140, 200, 255, 0.22), transparent 45%),
         radial-gradient(circle at 80% 85%, rgba(40, 120, 190, 0.35), transparent 50%),
         linear-gradient(135deg, #22466a 0%, #122c46 30%, #1d4267 55%, #0a1c30 100%);
-      background-attachment: fixed;
       color: #eaf2fb;
-      padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px) + var(--browser-bottom, 0px));
+      padding: calc(24px + env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px) + var(--browser-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
       touch-action: none;
       overflow: hidden;
       overscroll-behavior: none;
@@ -68,10 +77,49 @@
     /* Home : contenu compact, sans grands espaces */
     .container.home {
       gap: 20px;
+      min-height: 0;
+      height: 100%;
       overflow-y: auto;
       overscroll-behavior: contain;
       touch-action: pan-y;
       -webkit-overflow-scrolling: touch;
+    }
+    /* Écran de fin : le contenu défile s'il dépasse (paysage, grand texte) */
+    .container.done-view { height: 100%; min-height: 0; }
+    .container.done-view #flashcard-container {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+      justify-content: safe center;
+    }
+    .container.done-view .empty-state { flex-shrink: 0; margin: auto 0; }
+    /* Écran de fin : pas de flèches ni de bouton Réinitialiser, seulement les actions du bilan */
+    .container.done-view .nav-arrows { display: none; }
+    .home-progress {
+      margin-top: 12px;
+      font-size: 0.85rem !important;
+      color: #a9d6ff !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.01em;
+    }
+    .kbd-hint {
+      display: none;
+      margin-top: 12px;
+      color: #a9d6ff;
+      font-size: 0.8rem;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .kbd-hint { display: block; }
+    }
+    .home-review-btn {
+      margin-top: 14px;
+      align-self: center;
+      padding: 11px 22px;
+      font-size: 0.9rem;
     }
     .container.home #flashcard-container {
       flex: 0 0 auto;
@@ -79,7 +127,7 @@
     }
     .container.home header { margin-bottom: 32px; }
     .container.home .empty-state { padding: 12px 10px 0; }
-    .container.home .empty-state p {
+    .container.home .empty-state p:not(.home-progress):not(.kbd-hint) {
       color: #f2f8ff;
       font-weight: 700;
       font-size: 1.2rem;
@@ -109,21 +157,24 @@
       font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s;
     }
+    button:focus-visible { outline: 2px solid #8fd4ff; outline-offset: 2px; }
     .btn-primary {
-      background: linear-gradient(135deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
+      background: var(--veil-cool), linear-gradient(135deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
       color: white;
       border: 1px solid rgba(255, 255, 255, 0.28);
       box-shadow: 0 8px 22px rgba(47, 143, 224, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #78d1ff 0%, #3da2f0 48%, #2474c6 100%);
-      box-shadow: 0 10px 28px rgba(92, 195, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-      transform: translateY(-1px);
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover:not(:disabled) {
+        background: var(--veil-cool), linear-gradient(135deg, #78d1ff 0%, #3da2f0 48%, #2474c6 100%);
+        box-shadow: 0 10px 28px rgba(92, 195, 255, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+        transform: translateY(-1px);
+      }
     }
     .btn-review {
-      background: linear-gradient(135deg, #ffcf9a 0%, #ffa94d 48%, #f08a2e 100%);
+      background: var(--veil-warm), linear-gradient(135deg, #ffcf9a 0%, #ffa94d 48%, #f08a2e 100%);
       color: white;
       text-shadow: 0 1px 2px rgba(150, 70, 10, 0.35);
       border: 1px solid rgba(255, 255, 255, 0.34);
@@ -131,17 +182,11 @@
     }
     @media (hover: hover) and (pointer: fine) {
       .btn-review:hover {
-        background: linear-gradient(135deg, #ffdcb4 0%, #ffb866 48%, #f79a42 100%);
+        background: var(--veil-warm), linear-gradient(135deg, #ffdcb4 0%, #ffb866 48%, #f79a42 100%);
         box-shadow: 0 10px 28px rgba(255, 165, 80, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.6);
         transform: translateY(-1px);
       }
     }
-    .btn-secondary { background: #ecf0f1; color: #2c3e50; }
-    .btn-secondary:hover { background: #bdc3c7; }
-    .btn-success { background: #27ae60; color: white; }
-    .btn-success:hover { background: #219a52; }
-    .btn-danger { background: #e74c3c; color: white; }
-    .btn-danger:hover { background: #c0392b; }
     .filter-tags {
       display: flex;
       flex-wrap: wrap;
@@ -149,21 +194,27 @@
       justify-content: center;
     }
     .filter-tag {
-      padding: 6px 12px;
+      min-height: 44px;
+      padding: 10px 16px;
       background: rgba(255, 255, 255, 0.1);
       border: 2px solid rgba(255, 255, 255, 0.22);
       color: #eef6ff;
       border-radius: 20px;
-      font-size: 0.8rem;
+      font-family: inherit;
+      font-size: 0.85rem;
+      line-height: 1.2;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
       -webkit-tap-highlight-color: transparent;
     }
-    .filter-tag:hover { border-color: rgba(255, 255, 255, 0.22); }
-    .filter-tag.selected, .filter-tag.selected:hover {
+    .filter-tag.selected {
       border-color: #5aa9e6;
       background: #2e7bc0;
       color: white;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .filter-tag:hover { border-color: rgba(169, 214, 255, 0.7); }
+      .filter-tag.selected:hover { border-color: #5aa9e6; }
     }
     .filter-tags.hidden, .validate-btn.hidden { display: none; }
     .validate-btn {
@@ -171,7 +222,15 @@
       padding: 12px 28px;
       font-size: 0.95rem;
     }
-    .validate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .validate-btn:disabled {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: rgba(255, 255, 255, 0.45);
+      box-shadow: none;
+      text-shadow: none;
+      opacity: 1;
+      cursor: not-allowed;
+    }
     .validate-btn.pulse { animation: validatePulse 0.5s ease; }
     @keyframes validatePulse {
       0% { transform: scale(1); }
@@ -213,12 +272,12 @@
     }
     .swipe-hint.show { opacity: 1; }
     .swipe-hint.right {
-      background: linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
+      background: var(--veil-cool), linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
       color: white;
       text-shadow: 0 1px 2px rgba(10, 50, 100, 0.35);
     }
     .swipe-hint.left {
-      background: linear-gradient(145deg, #ffcf9a 0%, #ffa94d 48%, #f08a2e 100%);
+      background: var(--veil-warm), linear-gradient(145deg, #ffcf9a 0%, #ffa94d 48%, #f08a2e 100%);
       color: white;
       text-shadow: 0 1px 2px rgba(150, 70, 10, 0.35);
     }
@@ -464,10 +523,11 @@
       align-items: center;
       justify-content: center;
       min-width: 150px;
+      min-height: 44px;
       padding: 10px 28px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(135deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
+      background: var(--veil-cool), linear-gradient(135deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
       color: white;
       font-size: 0.95rem;
@@ -488,7 +548,8 @@
       justify-content: space-between;
       gap: 8px;
       width: 100%;
-      padding: 9px 10px;
+      min-height: 44px;
+      padding: 10px 11px;
       border-radius: 8px;
       border: 1px solid transparent;
       background: rgba(255, 255, 255, 0.06);
@@ -509,13 +570,35 @@
     .suggestion-item .suggestion-prefix { color: #8fd4ff; font-weight: 700; }
     .suggestion-item .suggestion-kind {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 0.68rem;
-      opacity: 0.55;
+      font-size: 0.7rem;
+      opacity: 0.75;
       flex-shrink: 0;
     }
+    .flashcard:focus { outline: none; }
+    .flashcard:focus-visible { outline: 2px solid #8fd4ff; outline-offset: 4px; border-radius: 16px; }
+    .clear-input {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #f2f8ff;
+      font-size: 1.25rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .clear-input:active { filter: brightness(1.15); }
     .answer-input {
       width: 100%;
-      padding: 12px 16px;
+      padding: 12px 56px 12px 16px;
       border: 2px solid rgba(255, 255, 255, 0.28);
       border-radius: 8px;
       font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
@@ -576,26 +659,26 @@
       pointer-events: none;
     }
     .btn-action:disabled {
-      opacity: 0.45;
+      filter: grayscale(0.45);
       cursor: not-allowed;
     }
     .btn-success.btn-action {
-      background: linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
+      background: var(--veil-cool), linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
       color: white;
       text-shadow: 0 1px 2px rgba(10, 50, 100, 0.35);
     }
     .btn-danger.btn-action {
-      background: linear-gradient(145deg, #ffcf9a 0%, #ffa94d 48%, #f08a2e 100%);
+      background: var(--veil-warm), linear-gradient(145deg, #ffcf9a 0%, #ffa94d 48%, #f08a2e 100%);
       color: white;
       text-shadow: 0 1px 2px rgba(150, 70, 10, 0.35);
     }
     @media (hover: hover) and (pointer: fine) {
       .btn-success.btn-action:hover:not(:disabled) {
-        background: linear-gradient(145deg, #78d1ff 0%, #3da2f0 48%, #2474c6 100%);
+        background: var(--veil-cool), linear-gradient(145deg, #78d1ff 0%, #3da2f0 48%, #2474c6 100%);
         transform: scale(1.07);
       }
       .btn-danger.btn-action:hover:not(:disabled) {
-        background: linear-gradient(145deg, #ffdcb4 0%, #ffb866 48%, #f79a42 100%);
+        background: var(--veil-warm), linear-gradient(145deg, #ffdcb4 0%, #ffb866 48%, #f79a42 100%);
         transform: scale(1.07);
       }
     }
@@ -646,7 +729,15 @@
       overflow-x: auto;
     }
     .user-answer-section code { font-family: inherit; }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1), opacity 0.24s ease;
+    }
+    .progress-wrap.hidden { display: none; }
     .progress-bar {
+      flex: 1;
       height: 6px;
       background: rgba(255, 255, 255, 0.18);
       border-radius: 3px;
@@ -654,7 +745,14 @@
       overflow: hidden;
       transition: height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1), opacity 0.24s ease;
     }
-    .progress-bar.hidden { display: none; }
+    .card-counter {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #a9d6ff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
     .progress-fill {
       height: 100%;
       background: linear-gradient(90deg, #5cc3ff 0%, #2f8fe0 40%, #ffcf9a 65%, #ffa94d 82%, #f08a2e 100%);
@@ -760,11 +858,17 @@
       cursor: not-allowed;
     }
     /* Pas d'état survolé persistant sur le bouton Réinitialiser */
-    .arrow-btn.reset-btn:hover,
     .arrow-btn.reset-btn:active {
       border-color: #ecf0f1;
       color: #2c3e50;
       transform: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .arrow-btn.reset-btn:hover {
+        border-color: #ecf0f1;
+        color: #2c3e50;
+        transform: none;
+      }
     }
     .arrow-btn.reset-btn svg {
       width: 24px;
@@ -795,7 +899,7 @@
       opacity: 0;
       pointer-events: none;
     }
-    html.kb-open .progress-bar { height: 0; opacity: 0; }
+    html.kb-open .progress-wrap { height: 0; opacity: 0; overflow: hidden; pointer-events: none; }
     html.kb-open .nav-arrows {
       height: 0;
       opacity: 0;
@@ -815,7 +919,7 @@
     html.kb-open .flashcard,
     html.kb-open .flashcard-inner,
     html.kb-open .flashcard-face {
-      height: var(--kb-card-h, calc(var(--kb-vh, 100dvh) - 60px - env(safe-area-inset-top, 0px)));
+      height: calc(var(--kb-vh, 100dvh) - 60px - env(safe-area-inset-top, 0px));
     }
     html.kb-open .flashcard {
       animation: cardZoomIn 0.4s cubic-bezier(0.22, 0.8, 0.3, 1) both;
@@ -839,6 +943,79 @@
       header h1 { font-size: 1.7rem; letter-spacing: 0.1em; }
       .btn-action { width: 60px; height: 60px; font-size: 1.9rem; }
     }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(4, 15, 28, 0.72);
+      animation: modalFadeIn 0.18s ease both;
+    }
+    .modal-card {
+      width: min(360px, 100%);
+      padding: 24px 22px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(150deg, rgba(36, 78, 120, 0.98), rgba(12, 32, 56, 0.98));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      animation: modalIn 0.22s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+    }
+    .modal-card h2 { font-size: 1.15rem; color: #f2f8ff; margin-bottom: 10px; }
+    .modal-card p { color: #c7d9ec; font-size: 0.92rem; line-height: 1.5; margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .modal-actions button { min-height: 44px; flex: 1 1 120px; }
+    @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: none; }
+    }
+    .undo-toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translate(-50%, -140%);
+      z-index: 650;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      padding: 10px 12px 10px 16px;
+      border-radius: 999px;
+      background: rgba(8, 26, 46, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #f2f8ff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1), opacity 0.22s ease;
+    }
+    .undo-toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .undo-toast span { min-width: 0; overflow-wrap: anywhere; }
+    .undo-toast button {
+      min-height: 40px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: var(--veil-cool), linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
+      color: #fff;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .confetti-layer { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -847,7 +1024,10 @@
       <h1>Pencard</h1>
     </header>
 
-    <div class="progress-bar hidden" id="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
+    <div class="progress-wrap hidden" id="progress-wrap">
+      <div class="progress-bar" id="progress-bar" role="progressbar" aria-label="Progression du paquet" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progress-fill" style="width: 0%"></div></div>
+      <span class="card-counter" id="card-counter" aria-hidden="true"></span>
+    </div>
 
     <div id="flashcard-container"></div>
 
@@ -875,52 +1055,88 @@
 
   <div class="command-suggestions" id="command-suggestions" role="listbox" aria-label="Suggestions de commandes"></div>
   <button type="button" class="suggestion-confirm" id="suggestion-confirm">Valider</button>
+  <div class="modal-overlay" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" hidden>
+    <div class="modal-card">
+      <h2 id="confirm-title">Réinitialiser le paquet ?</h2>
+      <p id="confirm-message">La progression de ce paquet sera effacée et les cartes seront remélangées.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-review" id="confirm-cancel">Annuler</button>
+        <button type="button" class="btn-primary" id="confirm-ok">Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+  <div class="undo-toast" id="undo-toast" role="status" aria-live="polite">
+    <span id="undo-toast-text"></span>
+    <button type="button" id="undo-toast-btn">Annuler</button>
+  </div>
 
   <script>
 const CARDS = [
   // Partie 1 - Sprint Réflexes
-  {q: "Affiche le chemin complet du dossier où tu te trouves.", a: "`pwd`\n\n*Affiche le \"Present Working Directory\".*", cat: "Sprint", phase: "Partie 1" },
-  {q: "Liste tous les fichiers du dossier courant, y compris les fichiers cachés, avec leurs droits, leur taille et leur date.", a: "`ls -la`\n\n`-a` : inclut les fichiers commençant par `.` (cachés)\n`-l` : format long (droits, propriétaire, taille, date)", cat: "Sprint", phase: "Partie 1" },
-  {q: "1. Reviens à ton dossier personnel (home).\n2. Remonte dans le dossier parent.", a: "`cd ~`  (ou simplement `cd`)\n`cd ..`", cat: "Sprint", phase: "Partie 1" },
-  {q: "Crée le dossier `recon`, puis crée un fichier vide `cibles.txt` à l'intérieur.", a: "`mkdir recon`\n`touch recon/cibles.txt`\n\n*Alternative : `mkdir -p recon && touch recon/cibles.txt`*", cat: "Sprint", phase: "Partie 1" },
-  {q: "1. Renomme `recon/cibles.txt` en `recon/targets.txt`.\n2. Déplace `recon/targets.txt` vers `/tmp/`.", a: "`mv recon/cibles.txt recon/targets.txt`\n`mv recon/targets.txt /tmp/`\n\n*En une commande : `mv recon/cibles.txt /tmp/targets.txt`*", cat: "Sprint", phase: "Partie 1" },
-  {q: "Supprime le dossier `recon` et tout ce qu'il contient, sans confirmation.", a: "`rm -rf recon`\n\n⚠️ Vérifie toujours le chemin avant `rm -rf` !", cat: "Sprint", phase: "Partie 1" },
-  {q: "1. Affiche le contenu de `/etc/resolv.conf`.\n2. Ouvre ce fichier dans un éditeur de terminal pour le modifier.", a: "`cat /etc/resolv.conf`\n`nano /etc/resolv.conf`", cat: "Sprint", phase: "Partie 1" },
+  {q: "Affiche le chemin complet du dossier où tu te trouves.", a: "`pwd`\n\n*Affiche le \"Present Working Directory\".*", cat: "Sprint", phase: "Partie 1", id: "c01" },
+  {q: "Liste tous les fichiers du dossier courant, y compris les fichiers cachés, avec leurs droits, leur taille et leur date.", a: "`ls -la`\n\n`-a` : inclut les fichiers commençant par `.` (cachés)\n`-l` : format long (droits, propriétaire, taille, date)", cat: "Sprint", phase: "Partie 1", id: "c02" },
+  {q: "1. Reviens à ton dossier personnel (home).\n2. Remonte dans le dossier parent.", a: "`cd ~`  (ou simplement `cd`)\n`cd ..`", cat: "Sprint", phase: "Partie 1", id: "c03" },
+  {q: "Crée le dossier `recon`, puis crée un fichier vide `cibles.txt` à l'intérieur.", a: "`mkdir recon`\n`touch recon/cibles.txt`\n\n*Alternative : `mkdir -p recon && touch recon/cibles.txt`*", cat: "Sprint", phase: "Partie 1", id: "c04" },
+  {q: "1. Renomme `recon/cibles.txt` en `recon/targets.txt`.\n2. Déplace `recon/targets.txt` vers `/tmp/`.", a: "`mv recon/cibles.txt recon/targets.txt`\n`mv recon/targets.txt /tmp/`\n\n*En une commande : `mv recon/cibles.txt /tmp/targets.txt`*", cat: "Sprint", phase: "Partie 1", id: "c05" },
+  {q: "Supprime le dossier `recon` et tout ce qu'il contient, sans confirmation.", a: "`rm -rf recon`\n\nAttention : vérifie toujours le chemin avant `rm -rf` !", cat: "Sprint", phase: "Partie 1", id: "c06" },
+  {q: "1. Affiche le contenu de `/etc/resolv.conf`.\n2. Ouvre ce fichier dans un éditeur de terminal pour le modifier.", a: "`cat /etc/resolv.conf`\n`nano /etc/resolv.conf`", cat: "Sprint", phase: "Partie 1", id: "c07" },
 
   // Phase A
-  {q: "1. Affiche ton nom d'utilisateur.\n2. Affiche ton UID et tes groupes.", a: "`whoami`\n`id`\n\n- `whoami` : nom de l'utilisateur actif\n- `id` : uid, gid, et groupes (ex: sudo, wheel)", cat: "Reconnaissance", phase: "Phase A" },
-  {q: "1. Affiche le nom de la machine.\n2. Affiche la version du noyau et l'architecture.", a: "`hostname`\n`uname -a`\n\n`uname -a` crucial en pentest pour identifier d'éventuels kernel exploits.", cat: "Reconnaissance", phase: "Phase A" },
-  {q: "1. Affiche depuis combien de temps la machine tourne et sa charge.\n2. Affiche l'espace disque libre, en format lisible.\n3. Affiche la mémoire libre, en format lisible.", a: "`uptime`\n`df -h`\n`free -h`", cat: "Reconnaissance", phase: "Phase A" },
+  {q: "1. Affiche ton nom d'utilisateur.\n2. Affiche ton UID et tes groupes.", a: "`whoami`\n`id`\n\n- `whoami` : nom de l'utilisateur actif\n- `id` : uid, gid, et groupes (ex: sudo, wheel)", cat: "Reconnaissance", phase: "Phase A", id: "c08" },
+  {q: "1. Affiche le nom de la machine.\n2. Affiche la version du noyau et l'architecture.", a: "`hostname`\n`uname -a`\n\n`uname -a` crucial en pentest pour identifier d'éventuels kernel exploits.", cat: "Reconnaissance", phase: "Phase A", id: "c09" },
+  {q: "1. Affiche depuis combien de temps la machine tourne et sa charge.\n2. Affiche l'espace disque libre, en format lisible.\n3. Affiche la mémoire libre, en format lisible.", a: "`uptime`\n`df -h`\n`free -h`", cat: "Reconnaissance", phase: "Phase A", id: "c10" },
 
   // Phase B
-  {q: "Vérifie le type réel de `backup.pdf` sans te fier à son extension : est-ce un vrai PDF ou un script ?", a: "`file backup.pdf`\n\nExamine les \"magic numbers\" (entêtes binaires) pour déterminer le type réel : `ASCII text`, `ELF executable`, etc.", cat: "Fichiers", phase: "Phase B" },
-  {q: "Dans `/var/log/syslog` (environ 10 000 lignes) :\n1. Lis le fichier page par page et cherche un mot.\n2. Affiche les 15 premières lignes.\n3. Affiche les 25 dernières lignes.\n4. Suis en direct `/var/log/auth.log`.", a: "`less /var/log/syslog`\n`head -n 15 /var/log/syslog`\n`tail -n 25 /var/log/syslog`\n`tail -f /var/log/auth.log`", cat: "Fichiers", phase: "Phase B" },
+  {q: "Vérifie le type réel de `backup.pdf` sans te fier à son extension : est-ce un vrai PDF ou un script ?", a: "`file backup.pdf`\n\nExamine les \"magic numbers\" (entêtes binaires) pour déterminer le type réel : `ASCII text`, `ELF executable`, etc.", cat: "Fichiers", phase: "Phase B", id: "c11" },
+  {q: "Dans `/var/log/syslog` (environ 10 000 lignes) :\n1. Lis le fichier page par page et cherche un mot.\n2. Affiche les 15 premières lignes.\n3. Affiche les 25 dernières lignes.\n4. Suis en direct `/var/log/auth.log`.", a: "`less /var/log/syslog`\n`head -n 15 /var/log/syslog`\n`tail -n 25 /var/log/syslog`\n`tail -f /var/log/auth.log`", cat: "Fichiers", phase: "Phase B", id: "c12" },
 
   // Phase C
-  {q: "Cherche le mot « password » dans tout `/var/www/`, sans tenir compte de la casse, et cache les erreurs d'accès.", a: "`grep -ri \"password\" /var/www/ 2>/dev/null`\n\n`-r` : récursif\n`-i` : ignore casse\n`2>/dev/null` : redirige stderr vers le trou noir", cat: "Recherche", phase: "Phase C" },
-  {q: "1. Trouve tous les fichiers `.conf` sur tout le système, sans afficher les erreurs d'accès.\n2. Dans le dossier courant, trouve les fichiers (pas les dossiers) de plus de 1 Mo.", a: "`find / -name \"*.conf\" 2>/dev/null`\n`find . -type f -size +1M`", cat: "Recherche", phase: "Phase C" },
+  {q: "Cherche le mot « password » dans tout `/var/www/`, sans tenir compte de la casse, et cache les erreurs d'accès.", a: "`grep -ri \"password\" /var/www/ 2>/dev/null`\n\n`-r` : récursif\n`-i` : ignore casse\n`2>/dev/null` : redirige stderr vers le trou noir", cat: "Recherche", phase: "Phase C", id: "c13" },
+  {q: "1. Trouve tous les fichiers `.conf` sur tout le système, sans afficher les erreurs d'accès.\n2. Dans le dossier courant, trouve les fichiers (pas les dossiers) de plus de 1 Mo.", a: "`find / -name \"*.conf\" 2>/dev/null`\n`find . -type f -size +1M`", cat: "Recherche", phase: "Phase C", id: "c14" },
 
   // Phase D
-  {q: "1. Compte les lignes de `adresses.txt`.\n2. Affiche les utilisateurs de `/etc/passwd` qui utilisent `/bin/bash`.", a: "`wc -l adresses.txt`\n`cat /etc/passwd | grep \"/bin/bash\"`\n*Ou direct : `grep \"/bin/bash\" /etc/passwd`*", cat: "Pipes", phase: "Phase D" },
-  {q: "Dans `tokens.txt`, il y a beaucoup de doublons et un seul token unique. Affiche ce token unique.", a: "`sort tokens.txt | uniq -u`\n\n- `sort` : trie impérativement (uniq ne compare que lignes consécutives)\n- `uniq -u` : n'affiche que les lignes uniques\n- Bonus : `sort tokens.txt | uniq -c` compte les occurrences", cat: "Pipes", phase: "Phase D" },
-  {q: "Vérifie si `ssh` et `apache2` sont en cours d'exécution en filtrant la liste des processus.", a: "`ps aux | grep ssh`\n`ps aux | grep apache2`\n\n`ps aux` : tous processus de tous utilisateurs\n`| grep` : isole la ligne qui t'intéresse", cat: "Pipes", phase: "Phase D" },
+  {q: "1. Compte les lignes de `adresses.txt`.\n2. Affiche les utilisateurs de `/etc/passwd` qui utilisent `/bin/bash`.", a: "`wc -l adresses.txt`\n`cat /etc/passwd | grep \"/bin/bash\"`\n*Ou direct : `grep \"/bin/bash\" /etc/passwd`*", cat: "Pipes", phase: "Phase D", id: "c15" },
+  {q: "Dans `tokens.txt`, il y a beaucoup de doublons et un seul token unique. Affiche ce token unique.", a: "`sort tokens.txt | uniq -u`\n\n- `sort` : trie impérativement (uniq ne compare que lignes consécutives)\n- `uniq -u` : n'affiche que les lignes uniques\n- Bonus : `sort tokens.txt | uniq -c` compte les occurrences", cat: "Pipes", phase: "Phase D", id: "c16" },
+  {q: "Vérifie si `ssh` et `apache2` sont en cours d'exécution en filtrant la liste des processus.", a: "`ps aux | grep ssh`\n`ps aux | grep apache2`\n\n`ps aux` : tous processus de tous utilisateurs\n`| grep` : isole la ligne qui t'intéresse", cat: "Pipes", phase: "Phase D", id: "c17" },
 
   // Phase E
-  {q: "1. Rend `exploit.sh` exécutable pour son propriétaire.\n2. Donne à un script `rwx` pour le propriétaire et `r-x` pour le groupe et les autres.\n3. Donne à `id_rsa` `rw` pour le propriétaire uniquement.\n4. Applique `755` à `dossier_web/` et à tout son contenu.", a: "`chmod +x exploit.sh`\n`chmod 755 exploit.sh`\n`chmod 600 ~/.ssh/id_rsa`\n`chmod -R 755 dossier_web/`", cat: "Permissions", phase: "Phase E" },
-  {q: "1. Donne `root` comme propriétaire à `script.py`.\n2. Donne `www-data:www-data` à `/var/www/html/` et à tout son contenu.\n3. Affiche le `umask` actuel.", a: "`sudo chown root script.py`\n`sudo chown -R www-data:www-data /var/www/html/`\n`umask`", cat: "Permissions", phase: "Phase E" },
+  {q: "1. Rend `exploit.sh` exécutable pour son propriétaire.\n2. Donne à un script `rwx` pour le propriétaire et `r-x` pour le groupe et les autres.\n3. Donne à `id_rsa` `rw` pour le propriétaire uniquement.\n4. Applique `755` à `dossier_web/` et à tout son contenu.", a: "`chmod +x exploit.sh`\n`chmod 755 exploit.sh`\n`chmod 600 ~/.ssh/id_rsa`\n`chmod -R 755 dossier_web/`", cat: "Permissions", phase: "Phase E", id: "c18" },
+  {q: "1. Donne `root` comme propriétaire à `script.py`.\n2. Donne `www-data:www-data` à `/var/www/html/` et à tout son contenu.\n3. Affiche le `umask` actuel.", a: "`sudo chown root script.py`\n`sudo chown -R www-data:www-data /var/www/html/`\n`umask`", cat: "Permissions", phase: "Phase E", id: "c19" },
 
   // Phase F
-  {q: "Avec `secret/binary_data.bin` (`grep` indique « Binary file matches ») :\n1. Vérifie son type réel.\n2. Affiche les chaînes de texte lisibles et garde celles qui contiennent `===`.\n3. Force `grep` à traiter le fichier comme du texte.", a: "`file secret/binary_data.bin`\n`strings secret/binary_data.bin | grep \"===\"`\n`grep -a \"===\" secret/binary_data.bin`\n\n- `file` : format réel (data, ELF...)\n- `strings` : suites ≥4 chars imprimables\n- `grep -a` : désactive détection binaire", cat: "Binaires", phase: "Phase F" },
-  {q: "Le fichier `secret/encoded.b64` contient du Base64 (il finit par `=`). Décode-le de deux façons.", a: "`base64 -d secret/encoded.b64`\n`cat secret/encoded.b64 | base64 -d`\n\nBase64 = encodage (pas chiffrement), `=` = padding, `-d` = decode", cat: "Binaires", phase: "Phase F" },
-  {q: "Déchiffre le fichier `data.txt`, encodé en ROT13 (décalage de 13 lettres).", a: "`cat data.txt | tr 'A-Za-z' 'N-ZA-Mn-za-m'`\n\n`tr` transpose : A→N, B→O... Z→M, a→n... z→m\nROT13 = son propre inverse (2× = original)", cat: "Binaires", phase: "Phase F" },
-  {q: "`data.txt` contient un hexdump d'un fichier compressé en plusieurs couches (gzip, bzip2, tar…). Convertis-le en binaire, puis décompresse-le jusqu'à obtenir le texte en clair.", a: "`xxd -r data.txt > data.bin`\n\nBOUCLE :\n1. `file data.bin` → type\n2. `mv` avec BONNE extension (.gz, .bz2, rien pour tar)\n3. Décompresseur : `gunzip` / `bunzip2` / `tar -xf`\n4. Retour à 1 jusqu'à `ASCII text`\n5. `cat data`", cat: "Binaires", phase: "Phase F" },
+  {q: "Avec `secret/binary_data.bin` (`grep` indique « Binary file matches ») :\n1. Vérifie son type réel.\n2. Affiche les chaînes de texte lisibles et garde celles qui contiennent `===`.\n3. Force `grep` à traiter le fichier comme du texte.", a: "`file secret/binary_data.bin`\n`strings secret/binary_data.bin | grep \"===\"`\n`grep -a \"===\" secret/binary_data.bin`\n\n- `file` : format réel (data, ELF...)\n- `strings` : suites ≥4 chars imprimables\n- `grep -a` : désactive détection binaire", cat: "Binaires", phase: "Phase F", id: "c20" },
+  {q: "Le fichier `secret/encoded.b64` contient du Base64 (il finit par `=`). Décode-le de deux façons.", a: "`base64 -d secret/encoded.b64`\n`cat secret/encoded.b64 | base64 -d`\n\nBase64 = encodage (pas chiffrement), `=` = padding, `-d` = decode", cat: "Binaires", phase: "Phase F", id: "c21" },
+  {q: "Déchiffre le fichier `data.txt`, encodé en ROT13 (décalage de 13 lettres).", a: "`cat data.txt | tr 'A-Za-z' 'N-ZA-Mn-za-m'`\n\n`tr` transpose : A→N, B→O... Z→M, a→n... z→m\nROT13 = son propre inverse (2× = original)", cat: "Binaires", phase: "Phase F", id: "c22" },
+  {q: "`data.txt` contient un hexdump d'un fichier compressé en plusieurs couches (gzip, bzip2, tar…). Convertis-le en binaire, puis décompresse-le jusqu'à obtenir le texte en clair.", a: "`xxd -r data.txt > data.bin`\n\nBOUCLE :\n1. `file data.bin` → type\n2. `mv` avec BONNE extension (.gz, .bz2, rien pour tar)\n3. Décompresseur : `gunzip` / `bunzip2` / `tar -xf`\n4. Retour à 1 jusqu'à `ASCII text`\n5. `cat data`", cat: "Binaires", phase: "Phase F", id: "c23" },
 
   // Phase G
-  {q: "Un service écoute sur `localhost:30000` (TCP brut). Envoie-lui le mot de passe et lis sa réponse dans la même connexion.", a: "`nc 127.0.0.1 30000`\n`cat /etc/bandit_pass/bandit14 | nc 127.0.0.1 30000`\n\n`nc` = tuyau TCP transparent\nRetour à la ligne (Entrée) indispensable\nService ferme après 1 échange → même session", cat: "Réseau", phase: "Phase G" },
-  {q: "Un service écoute sur `localhost:30001` en TLS. Envoie-lui le mot de passe sans afficher le certificat ni le handshake.", a: "`openssl s_client -connect 127.0.0.1:30001 -quiet`\n\n- `openssl s_client` : client TLS générique\n- `-connect hôte:port` : cible\n- `-quiet` : **clé** — supprime cert/handshake, montre seulement réponse\n- Sans `-quiet` : réponse noyée dans logs TLS", cat: "Réseau", phase: "Phase G" },
+  {q: "Un service écoute sur `localhost:30000` (TCP brut). Envoie-lui le mot de passe et lis sa réponse dans la même connexion.", a: "`nc 127.0.0.1 30000`\n`cat /etc/bandit_pass/bandit14 | nc 127.0.0.1 30000`\n\n`nc` = tuyau TCP transparent\nRetour à la ligne (Entrée) indispensable\nService ferme après 1 échange → même session", cat: "Réseau", phase: "Phase G", id: "c24" },
+  {q: "Un service écoute sur `localhost:30001` en TLS. Envoie-lui le mot de passe sans afficher le certificat ni le handshake.", a: "`openssl s_client -connect 127.0.0.1:30001 -quiet`\n\n- `openssl s_client` : client TLS générique\n- `-connect hôte:port` : cible\n- `-quiet` : **clé** — supprime cert/handshake, montre seulement réponse\n- Sans `-quiet` : réponse noyée dans logs TLS", cat: "Réseau", phase: "Phase G", id: "c25" },
 
   // Phase H
-  {q: "Tu as la clé `sshkey.private` pour `bandit14` (lisible par ton groupe) :\n1. Restreins ses permissions.\n2. Connecte-toi à `bandit14` depuis ta machine, sur le port 2220.\n3. Explique pourquoi on ne peut pas se connecter depuis le serveur Bandit.", a: "`chmod 600 ~/Documents/sshkey.private`\n`ssh -i ~/Documents/sshkey.private -p 2220 bandit14@bandit.labs.overthewire.org`\n`cat /etc/bandit_pass/bandit14`\n\n- `chmod 600` : SSH refuse clé lisible par d'autres\n- `-i` : fichier clé privée\n- `-p 2220` : port OverTheWire (≠ `-i` !)\n- OverTheWire bloque connexions depuis localhost\n- Clé privée ne circule JAMAIS sur le réseau (signature locale)", cat: "SSH", phase: "Phase H" },
+  {q: "Tu as la clé `sshkey.private` pour `bandit14` (lisible par ton groupe) :\n1. Restreins ses permissions.\n2. Connecte-toi à `bandit14` depuis ta machine, sur le port 2220.\n3. Explique pourquoi on ne peut pas se connecter depuis le serveur Bandit.", a: "`chmod 600 ~/Documents/sshkey.private`\n`ssh -i ~/Documents/sshkey.private -p 2220 bandit14@bandit.labs.overthewire.org`\n`cat /etc/bandit_pass/bandit14`\n\n- `chmod 600` : SSH refuse clé lisible par d'autres\n- `-i` : fichier clé privée\n- `-p 2220` : port OverTheWire (≠ `-i` !)\n- OverTheWire bloque connexions depuis localhost\n- Clé privée ne circule JAMAIS sur le réseau (signature locale)", cat: "SSH", phase: "Phase H", id: "c26" },
+  {q: "Affiche le nom de la distribution Linux et sa version.", a: "`cat /etc/os-release`\n\n`PRETTY_NAME` donne le nom lisible de la distribution.", cat: "Reconnaissance", phase: "Phase A", id: "c27" },
+  {q: "Affiche les variables d'environnement et filtre celles qui contiennent `PATH`.", a: "`env | grep PATH`\n\n`env` liste les variables d'environnement du shell.", cat: "Reconnaissance", phase: "Phase A", id: "c28" },
+  {q: "Affiche le contenu de `/etc/hosts` avec les numéros de ligne.", a: "`cat -n /etc/hosts`\n\n`-n` numérote toutes les lignes.", cat: "Fichiers", phase: "Phase B", id: "c29" },
+  {q: "Crée une copie de `notes.txt` nommée `notes.bak`.", a: "`cp notes.txt notes.bak`", cat: "Fichiers", phase: "Phase B", id: "c30" },
+  {q: "Déplace tous les fichiers `.log` du dossier courant dans `/tmp/logs/` (le dossier existe).", a: "`mv *.log /tmp/logs/`", cat: "Fichiers", phase: "Phase B", id: "c31" },
+  {q: "Cherche le mot `flag` dans tous les fichiers `.txt` du dossier courant et de ses sous-dossiers.", a: "`grep -rn --include=\"*.txt\" \"flag\" .`\n\n`-r` : récursif\n`-n` : numéros de ligne\n`--include` : limite aux `.txt`", cat: "Recherche", phase: "Phase C", id: "c32" },
+  {q: "Trouve les fichiers de plus de 10 Mo dans `/var` sans afficher les erreurs d'accès.", a: "`find /var -type f -size +10M 2>/dev/null`\n\n`-type f` : fichiers uniquement\n`-size +10M` : plus de 10 Mo\n`2>/dev/null` : masque les erreurs", cat: "Recherche", phase: "Phase C", id: "c33" },
+  {q: "Compte le nombre de fichiers `.conf` dans `/etc` et ses sous-dossiers.", a: "`find /etc -type f -name \"*.conf\" | wc -l`\n\n`-type f` : fichiers uniquement\n`wc -l` : compte les lignes.", cat: "Recherche", phase: "Phase C", id: "c34" },
+  {q: "Trie les lignes de `noms.txt` par ordre alphabétique, supprime les doublons et affiche le résultat.", a: "`sort noms.txt | uniq`\n\n`sort` trie, `uniq` supprime les doublons consécutifs.", cat: "Pipes", phase: "Phase D", id: "c35" },
+  {q: "Affiche les 5 processus qui consomment le plus de mémoire.", a: "`ps aux --sort=-%mem | head -n 6`\n\n`--sort=-%mem` trie par mémoire décroissante\n`head -n 6` garde l'en-tête et les 5 premiers", cat: "Pipes", phase: "Phase D", id: "c36" },
+  {q: "Donne à `config.txt` les droits lecture/écriture pour le propriétaire et lecture seule pour les autres.", a: "`chmod 644 config.txt`\n\n6 = `rw-` (propriétaire)\n4 = `r--` (groupe et autres)", cat: "Permissions", phase: "Phase E", id: "c37" },
+  {q: "Ajoute le droit d'exécution pour tous sur `deploy.sh` sans changer les autres droits.", a: "`chmod a+x deploy.sh`\n\n`a+x` ajoute l'exécution au propriétaire, au groupe et aux autres.", cat: "Permissions", phase: "Phase E", id: "c38" },
+  {q: "Change le groupe de `rapport.txt` en `audit` sans changer son propriétaire.", a: "`sudo chgrp audit rapport.txt`", cat: "Permissions", phase: "Phase E", id: "c39" },
+  {q: "Extrais `archive.tar.gz` dans le dossier courant.", a: "`tar -xzf archive.tar.gz`\n\n`-x` extraire, `-z` gzip, `-f` fichier.", cat: "Binaires", phase: "Phase F", id: "c40" },
+  {q: "Affiche les 16 premiers octets de `secret.bin` en hexadécimal.", a: "`xxd -l 16 secret.bin`\n\n`-l` limite la longueur en octets.", cat: "Binaires", phase: "Phase F", id: "c41" },
+  {q: "Affiche les interfaces réseau et leurs adresses IP.", a: "`ip a`\n\n(ou `ifconfig` sur les systèmes plus anciens)", cat: "Réseau", phase: "Phase G", id: "c42" },
+  {q: "Affiche les ports TCP et UDP en écoute avec le nom des processus.", a: "`sudo ss -tulpn`\n\n`-t` TCP, `-u` UDP, `-l` écoute, `-p` processus, `-n` ports numériques\n`sudo` est nécessaire pour voir les processus des autres utilisateurs.", cat: "Réseau", phase: "Phase G", id: "c43" },
+  {q: "Télécharge `http://10.10.10.10/robots.txt` dans le dossier courant.", a: "`curl -O http://10.10.10.10/robots.txt`\n\n`-O` conserve le nom du fichier distant.", cat: "Réseau", phase: "Phase G", id: "c44" },
+  {q: "Copie `rapport.txt` vers `/tmp/` sur `bandit14` via le port 2220 avec la clé `sshkey.private`.", a: "`scp -i ~/Documents/sshkey.private -P 2220 rapport.txt bandit14@bandit.labs.overthewire.org:/tmp/`\n\n`-i` : clé privée\n`-P` : port (majuscule, contrairement à `ssh -p`)", cat: "SSH", phase: "Phase H", id: "c45" },
+  {q: "Génère une paire de clés SSH de type ed25519 avec le commentaire `pencard`.", a: "`ssh-keygen -t ed25519 -C \"pencard\"`\n\n`-t` : type de clé\n`-C` : commentaire", cat: "SSH", phase: "Phase H", id: "c46" },
+  {q: "Affiche l'empreinte de la clé publique `~/.ssh/id_ed25519.pub`.", a: "`ssh-keygen -lf ~/.ssh/id_ed25519.pub`\n\n`-l` affiche l'empreinte, `-f` indique le fichier.", cat: "SSH", phase: "Phase H", id: "c47" },
+  {q: "Ajoute la clé privée `~/.ssh/id_ed25519` à l'agent SSH.", a: "`ssh-add ~/.ssh/id_ed25519`\n\nL'agent garde la clé déverrouillée pour les prochaines connexions.", cat: "SSH", phase: "Phase H", id: "c48" },
 ];
 
 // État
@@ -940,31 +1156,76 @@ let started = false;
 // Sauvegarde locale de la progression
 const STORAGE_KEY = 'flashcards-linux-v3';
 
+function cardKey(card) { return card.id || card.q; }
+
+let saveTimer = null;
+function serializeSession() {
+  if (!started) return null;
+  return {
+    cards: cards.map(c => cardKey(c)),
+    generatedDeck: generatedDeck.map(c => cardKey(c)),
+    currentIndex,
+    flipped,
+    filter,
+    userAnswer,
+    sessionDone
+  };
+}
+
 function loadProgress() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const data = JSON.parse(raw);
     if (!data || !Array.isArray(data.learned) || !Array.isArray(data.missed)) return;
-    const valid = new Set(CARDS.map(c => c.q));
-    learned = new Set(data.learned.filter(q => valid.has(q)));
-    missed = new Set(data.missed.filter(q => valid.has(q)));
+    const byId = new Map(CARDS.map(c => [cardKey(c), c]));
+    // Migration douce : les anciennes sauvegardes stockaient le texte de la question
+    const oldToId = new Map(CARDS.map(c => [c.q, cardKey(c)]));
+    const normalize = list => new Set(list.map(v => byId.has(v) ? v : oldToId.get(v)).filter(Boolean));
+    learned = normalize(data.learned);
+    missed = normalize(data.missed);
+    const s = data.session;
+    if (s && typeof s === 'object' && Array.isArray(s.cards)) {
+      const restoredCards = s.cards.map(id => byId.get(id)).filter(Boolean);
+      if (restoredCards.length) {
+        cards = restoredCards;
+        const restoredDeck = Array.isArray(s.generatedDeck) ? s.generatedDeck.map(id => byId.get(id)).filter(Boolean) : [];
+        generatedDeck = restoredDeck.length ? restoredDeck : [...cards];
+        currentIndex = Math.min(Math.max(0, Number(s.currentIndex) || 0), cards.length - 1);
+        flipped = !!s.flipped;
+        filter = s.filter === 'missed' ? 'missed' : 'all';
+        userAnswer = typeof s.userAnswer === 'string' ? s.userAnswer : '';
+        sessionDone = !!s.sessionDone;
+        started = true;
+      }
+    }
   } catch (e) { /* localStorage indisponible → on continue en mémoire */ }
 }
 
 function saveProgress() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       learned: [...learned],
-      missed: [...missed]
+      missed: [...missed],
+      session: serializeSession()
     }));
   } catch (e) { /* stockage plein ou bloqué → ignore */ }
 }
 
+// Écriture différée pendant la frappe pour ne pas ralentir la saisie
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; saveProgress(); }, 250);
+}
+
 const container = document.getElementById('flashcard-container');
 const containerEl = document.querySelector('.container');
+const progressWrap = document.getElementById('progress-wrap');
 const progressBar = document.getElementById('progress-bar');
 const progressFill = document.getElementById('progress-fill');
+const cardCounter = document.getElementById('card-counter');
 const filterTags = document.getElementById('filter-tags');
 const btnValidateFilters = document.getElementById('btn-validate-filters');
 const navArrows = document.getElementById('nav-arrows');
@@ -984,14 +1245,15 @@ function shuffleCards() {
 }
 
 function renderFilters() {
+  filterTags.classList.toggle('hidden', started);
   filterTags.innerHTML = `
-    <span class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all">Toutes</span>
+    <button type="button" class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all" aria-pressed="${selectAll}">Toutes</button>
     ${categories.map(cat => {
-      const count = CARDS.filter(c => c.cat === cat).length;
-      return `<span class="filter-tag ${selectedFilters.has(cat) ? 'selected' : ''}" data-filter="${cat}">${cat}</span>`;
+      const selected = selectedFilters.has(cat);
+      return `<button type="button" class="filter-tag ${selected ? 'selected' : ''}" data-filter="${escapeHtml(cat)}" aria-pressed="${selected}">${escapeHtml(cat)}</button>`;
     }).join('')}
   `;
-  document.querySelectorAll('.filter-tag').forEach(tag => {
+  filterTags.querySelectorAll('.filter-tag').forEach(tag => {
     tag.addEventListener('click', () => {
       const f = tag.dataset.filter;
       if (f === 'all') {
@@ -1006,7 +1268,6 @@ function renderFilters() {
     });
   });
   btnValidateFilters.classList.toggle('hidden', started);
-  const count = selectAll ? CARDS.length : CARDS.filter(c => selectedFilters.has(c.cat)).length;
   const hasSelection = selectAll || selectedFilters.size > 0;
   btnValidateFilters.disabled = !hasSelection;
   btnValidateFilters.textContent = 'Valider';
@@ -1038,6 +1299,8 @@ function generateCards() {
   sessionDone = false;
   started = true;
   filter = 'all';
+  clearUndoToast();
+  hideCommandSuggestions();
   // Les filtres ne servent qu'au premier écran : on les retire après validation
   filterTags.classList.add('hidden');
   btnValidateFilters.classList.add('hidden');
@@ -1047,6 +1310,10 @@ function generateCards() {
 
 function goHome() {
   if (!started) return;
+  clearUndoToast();
+  hideCommandSuggestions();
+  const oldLayer = document.querySelector('.confetti-layer');
+  if (oldLayer) oldLayer.remove();
   started = false;
   sessionDone = false;
   flipped = false;
@@ -1064,27 +1331,35 @@ function goHome() {
 
 function packMissedCount() {
   const scope = generatedDeck.length ? generatedDeck : CARDS;
-  return scope.filter(c => missed.has(c.q)).length;
+  return scope.filter(c => missed.has(cardKey(c))).length;
 }
 
 function launchConfetti() {
   const oldLayer = document.querySelector('.confetti-layer');
   if (oldLayer) oldLayer.remove();
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const layer = document.createElement('div');
   layer.className = 'confetti-layer';
   layer.setAttribute('aria-hidden', 'true');
-  // Boîte englobante du texte (titre + sous-titre + bouton) pour que les confettis partent hors du texte
+  // Boîte englobante du texte (titre + sous-titre + bouton) pour que les confettis partent hors du texte.
+  // On mesure la mise en page (offset*) et non les rects transformés par l'animation d'entrée,
+  // sinon le titre encore à scale(0.5) rétrécit l'ellipse et les confettis chevauchent le texte.
   const textEls = Array.from(document.querySelectorAll('.empty-state .done-title, .empty-state .done-sub, .empty-state .done-actions'));
   let box = null;
   textEls.forEach(el => {
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return;
-    if (!box) box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    const parent = el.offsetParent || document.body;
+    const pr = parent.getBoundingClientRect();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (!w && !h) return;
+    const left = pr.left + el.offsetLeft;
+    const top = pr.top + el.offsetTop;
+    if (!box) box = { left, top, right: left + w, bottom: top + h };
     else {
-      box.left = Math.min(box.left, r.left);
-      box.top = Math.min(box.top, r.top);
-      box.right = Math.max(box.right, r.right);
-      box.bottom = Math.max(box.bottom, r.bottom);
+      box.left = Math.min(box.left, left);
+      box.top = Math.min(box.top, top);
+      box.right = Math.max(box.right, left + w);
+      box.bottom = Math.max(box.bottom, top + h);
     }
   });
   const vw = window.innerWidth;
@@ -1148,14 +1423,16 @@ function renderDone() {
       container.innerHTML = `
         <div class="empty-state">
           <h3 class="done-title">Sans faute, tout est corrigé !</h3>
-          <p class="done-sub">Utilise l'icône de réinitialisation en bas pour recommencer le paquet.</p>
+          <p class="done-sub">Tu peux choisir un nouveau paquet depuis l'accueil.</p>
           <div class="done-actions">
             ${homeBtnHtml}
           </div>
         </div>
       `;
       bindDoneButtons();
+      updateUI();
       launchConfetti();
+      return;
     } else {
       container.innerHTML = `
         <div class="empty-state">
@@ -1184,17 +1461,27 @@ function renderDone() {
     </div>
   `;
   bindDoneButtons();
-  if (count === 0) launchConfetti();
   updateUI();
+  if (count === 0) launchConfetti();
 }
 
 function renderCard() {
+  hideCommandSuggestions();
   if (!started) {
+    const oldLayer = document.querySelector('.confetti-layer');
+    if (oldLayer) oldLayer.remove();
+    const learnedCount = CARDS.filter(c => learned.has(cardKey(c))).length;
+    const missedCards = CARDS.filter(c => missed.has(cardKey(c)));
     container.innerHTML = `
       <div class="empty-state">
         <p>Sélectionne une ou plusieurs catégories ci-dessous puis valide.</p>
+        <p class="home-progress">${learnedCount} / ${CARDS.length} cartes maîtrisées</p>
+        ${missedCards.length ? `<button type="button" class="btn-review home-review-btn" id="btn-home-review">Revoir mes erreurs</button>` : ''}
+        <p class="kbd-hint">Clavier : ← / → changer de carte, ↑ / ↓ retourner, L = su, M = à revoir, Ctrl/⌘ + Z annuler.</p>
       </div>
     `;
+    const homeReview = document.getElementById('btn-home-review');
+    if (homeReview) homeReview.addEventListener('click', () => reviewMissed(CARDS));
     updateUI();
     return;
   }
@@ -1203,35 +1490,41 @@ function renderCard() {
     return;
   }
   if (cards.length === 0) {
-    const isReviewDone = filter === 'missed';
+    if (filter === 'missed') {
+      sessionDone = true;
+      renderDone();
+      return;
+    }
     container.innerHTML = `
       <div class="empty-state">
-        <h3>${isReviewDone ? 'Toutes les erreurs sont corrigées !' : 'Aucune carte'}</h3>
-        <p>${isReviewDone ? 'Utilise 🔄 en bas pour recommencer le paquet.' : 'Utilise 🔄 en bas pour recommencer.'}</p>
+        <h3 class="done-title">Aucune carte</h3>
+        <p class="done-sub">Utilise le bouton Réinitialiser en bas pour recommencer.</p>
       </div>
     `;
     updateUI();
     return;
   }
   const card = cards[currentIndex];
+  const categoryLabel = card.phase ? `${card.cat} · ${card.phase}` : card.cat;
   container.innerHTML = `
-    <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard">
-      <div class="swipe-hint" id="swipe-hint"></div>
+    <div class="flashcard ${flipped ? 'flipped' : ''}" id="flashcard" role="group" aria-roledescription="carte" tabindex="0" aria-keyshortcuts="Enter Space ArrowUp ArrowDown" aria-label="${flipped ? 'Revenir à la question' : 'Retourner la carte pour voir la réponse'}">
+      <div class="swipe-hint" id="swipe-hint" aria-hidden="true"></div>
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front">
-          <span class="card-category">${card.cat}</span>
+          <span class="card-category">${escapeHtml(categoryLabel)}</span>
           <div class="face-scroll">
             <div class="face-content">
               <p class="card-question">${formatQuestion(card.q)}</p>
               <div class="answer-input-wrapper">
-                <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off">${escapeHtml(userAnswer)}</textarea>
+                <textarea class="answer-input" id="answer-input" placeholder="Écris ta commande ici…" rows="3" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off" aria-label="Ta réponse" aria-controls="command-suggestions" aria-expanded="false" aria-autocomplete="list">${escapeHtml(userAnswer)}</textarea>
+                <button type="button" class="clear-input" id="clear-answer" aria-label="Effacer la saisie" title="Effacer la saisie"${userAnswer ? '' : ' hidden'}>×</button>
               </div>
             </div>
             <div class="scroll-indicator" aria-hidden="true">↓</div>
           </div>
         </div>
         <div class="flashcard-face flashcard-back">
-          <span class="card-category">${card.cat}</span>
+          <span class="card-category">${escapeHtml(categoryLabel)}</span>
           <div class="face-scroll">
             <div class="face-content">
               ${userAnswer ? `<div class="user-answer-section">
@@ -1255,17 +1548,29 @@ function renderCard() {
   const flashcardEl = document.getElementById('flashcard');
   const textarea = document.getElementById('answer-input');
   
-  // Focus input on front
-  if (!flipped && textarea) {
-    setTimeout(() => textarea.focus(), 50);
-  }
-  
-  // Échap quitte le champ ; Entrée insère simplement un retour à la ligne
+  // Pas de focus automatique : le clavier ne s'ouvre que si l'utilisateur touche le champ.
+  // Échap quitte le champ ; Entrée insère simplement un retour à la ligne (géré dans setupCommandSuggestions).
   if (textarea) {
-    textarea.addEventListener('keydown', e => {
-      if (e.key === 'Escape') textarea.blur();
-    });
     setupCommandSuggestions(textarea);
+    const clearBtn = document.getElementById('clear-answer');
+    textarea.addEventListener('input', () => {
+      userAnswer = textarea.value;
+      if (clearBtn) clearBtn.hidden = !textarea.value;
+      scheduleSave();
+    });
+    textarea.addEventListener('blur', () => { saveProgress(); });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        textarea.value = '';
+        userAnswer = '';
+        clearBtn.hidden = true;
+        hideCommandSuggestions();
+        textarea.focus();
+        saveProgress();
+      });
+    }
   }
   
   // Swipe sur le verso : droite = Bon, gauche = Pas bon (seule la carte bouge)
@@ -1332,7 +1637,14 @@ function renderCard() {
 
   flashcardEl.addEventListener('click', e => {
     if (swiped) return;
-    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input') && !e.target.closest('.command-suggestions')) validateAndFlip();
+    if (!e.target.closest('.btn-action') && !e.target.closest('.answer-input') && !e.target.closest('.clear-input') && !e.target.closest('.command-suggestions')) validateAndFlip();
+  });
+  flashcardEl.addEventListener('keydown', e => {
+    if (e.target !== flashcardEl) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      validateAndFlip();
+    }
   });
   
   document.querySelectorAll('.btn-action').forEach(btn => {
@@ -1348,10 +1660,18 @@ function renderCard() {
 }
 
 function formatInline(text) {
-  return text
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
+  // On met les codes de côté (placeholders) : le HTML est échappé et le markdown
+  // s'applique autour des codes (`*Alternative : `cmd`*`) sans jamais entrer dedans.
+  const codes = [];
+  const work = text.replace(/`([^`]+)`/g, (_, code) => {
+    const token = '\u0000' + codes.length + '\u0000';
+    codes.push('<code>' + escapeHtml(code) + '</code>');
+    return token;
+  });
+  return escapeHtml(work)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => codes[Number(i)]);
 }
 
 function formatAnswer(text) {
@@ -1382,17 +1702,18 @@ function formatAnswer(text) {
 }
 
 function escapeHtml(text) {
-  return text
+  return String(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
-    .replace(/\n/g, '<br>');
+    .replace(/'/g, '&#039;');
 }
 
 function formatQuestion(text) {
-  return escapeHtml(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+  return escapeHtml(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
 }
 
 const COMMAND_SUGGESTIONS = (() => {
@@ -1464,6 +1785,31 @@ let suggestionState = null;
 let suggestionViewportBound = false;
 let suggestionHideTimer = null;
 let suggestionPointerActive = false;
+let suggestionMomentumRaf = 0;
+let suggestionMomentumVelocity = 0;
+
+function stopSuggestionMomentum() {
+  if (suggestionMomentumRaf) cancelAnimationFrame(suggestionMomentumRaf);
+  suggestionMomentumRaf = 0;
+  suggestionMomentumVelocity = 0;
+}
+
+function startSuggestionMomentum(list, velocity) {
+  stopSuggestionMomentum();
+  if (!list || Math.abs(velocity) < 0.05) return;
+  // velocity est en px/ms ; on l'exprime par frame (~16 ms) puis on amortit
+  suggestionMomentumVelocity = velocity * 16;
+  const step = () => {
+    if (Math.abs(suggestionMomentumVelocity) < 0.35) {
+      suggestionMomentumRaf = 0;
+      return;
+    }
+    list.scrollTop -= suggestionMomentumVelocity;
+    suggestionMomentumVelocity *= 0.94;
+    suggestionMomentumRaf = requestAnimationFrame(step);
+  };
+  suggestionMomentumRaf = requestAnimationFrame(step);
+}
 
 // Gestion du clavier iOS : comprime la page dans la zone visible au-dessus du clavier
 // et empêche Safari de décaler la vue vers le haut
@@ -1476,16 +1822,23 @@ function syncKeyboardViewport() {
   const vv = window.visualViewport;
   const htmlEl = document.documentElement;
   if (!vv) return;
-  const kbOpen = isTypingInAnswer() && (window.innerHeight - vv.height) > 140;
+  // Hauteur réellement masquée par le clavier (clavier flottant iPad : empreinte nulle → pas de reflow)
+  const covered = window.innerHeight - (vv.offsetTop || 0) - vv.height;
+  const kbOpen = isTypingInAnswer() && covered > 100;
   if (kbOpen) {
     htmlEl.style.setProperty('--kb-vh', Math.round(vv.height) + 'px');
     htmlEl.classList.add('kb-open');
   } else {
     htmlEl.classList.remove('kb-open');
     htmlEl.style.removeProperty('--kb-vh');
+    // Ajuste la place réservée à la barre d'outils Safari selon la vraie hauteur visible
+    if (!htmlEl.classList.contains('standalone') && !isTypingInAnswer()) {
+      const barGap = Math.round(window.innerHeight - (vv.offsetTop || 0) - vv.height);
+      if (barGap > 0 && barGap < 120) htmlEl.style.setProperty('--browser-bottom', barGap + 'px');
+    }
   }
   if (window.scrollY !== 0 || (vv.offsetTop || 0) !== 0) window.scrollTo(0, 0);
-  if (suggestionState) renderCommandSuggestions();
+  repositionCommandSuggestions();
   document.querySelectorAll('.face-scroll').forEach(w => { if (w._updateScroll) w._updateScroll(); });
 }
 
@@ -1509,10 +1862,12 @@ function setupKeyboardViewport() {
       [30, 150, 320].forEach(ms => setTimeout(syncKeyboardViewport, ms));
     }
   });
+  syncKeyboardViewport();
 }
 
 function hideCommandSuggestions() {
   clearTimeout(suggestionHideTimer);
+  stopSuggestionMomentum();
   const box = document.getElementById('command-suggestions');
   if (box) {
     box.classList.remove('show');
@@ -1520,12 +1875,46 @@ function hideCommandSuggestions() {
   }
   const confirmBtn = document.getElementById('suggestion-confirm');
   if (confirmBtn) confirmBtn.classList.remove('show');
+  const ta = document.getElementById('answer-input');
+  if (ta) {
+    ta.setAttribute('aria-expanded', 'false');
+    ta.removeAttribute('aria-activedescendant');
+  }
   suggestionState = null;
 }
 
 function positionSuggestionConfirm() {
   const btn = document.getElementById('suggestion-confirm');
   if (!btn) return;
+  const box = document.getElementById('command-suggestions');
+  const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const kbOpen = document.documentElement.classList.contains('kb-open');
+  // Sur desktop, le bouton reste près de la liste / du champ (pas tout en bas de l'écran)
+  if (finePointer && !kbOpen && box && box.classList.contains('show')) {
+    const br = box.getBoundingClientRect();
+    const bw = btn.offsetWidth || 150;
+    const bh = btn.offsetHeight || 44;
+    const gap = 10;
+    if (window.innerWidth - br.right - gap >= bw) {
+      btn.style.left = Math.round(br.right + gap + bw / 2) + 'px';
+      btn.style.top = Math.round(br.bottom - bh) + 'px';
+      btn.style.bottom = 'auto';
+    } else if (br.top - gap - bh >= 8) {
+      btn.style.left = Math.round(br.left + br.width / 2) + 'px';
+      btn.style.top = Math.round(br.top - gap - bh) + 'px';
+      btn.style.bottom = 'auto';
+    } else {
+      btn.style.left = '50%';
+      btn.style.top = 'auto';
+      btn.style.bottom = Math.round(window.innerHeight - br.top + gap) + 'px';
+    }
+    btn.style.setProperty('--kb-inset', '0px');
+    return;
+  }
+  // Mobile : bouton fixe centré juste au-dessus du clavier
+  btn.style.top = '';
+  btn.style.bottom = '';
+  btn.style.left = '';
   const vv = window.visualViewport;
   const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
   const kbInset = Math.max(0, window.innerHeight - visibleBottom);
@@ -1545,8 +1934,15 @@ function positionCommandSuggestions() {
   const spaceAbove = rect.top - 8 - topLimit;
   box.style.left = Math.round(rect.left) + 'px';
   box.style.width = Math.round(rect.width) + 'px';
-  box.style.maxHeight = Math.max(96, Math.min(240, spaceAbove)) + 'px';
+  // Aucune hauteur plancher arbitraire : si l'espace manque, la liste se réduit au lieu de sortir de l'écran
+  box.style.maxHeight = Math.max(0, Math.min(240, Math.floor(spaceAbove))) + 'px';
   box.style.bottom = Math.round(window.innerHeight - rect.top + 8) + 'px';
+}
+
+function repositionCommandSuggestions() {
+  if (!suggestionState) return;
+  positionCommandSuggestions();
+  positionSuggestionConfirm();
 }
 
 function renderCommandSuggestions() {
@@ -1556,17 +1952,22 @@ function renderCommandSuggestions() {
   const token = suggestionState.token;
   const itemsHtml = suggestionState.items.map((item, i) => {
     const rest = item.word.slice(token.length);
-    return `<button type="button" class="suggestion-item${i === suggestionState.active ? ' active' : ''}" data-index="${i}" role="option">
+    const active = i === suggestionState.active;
+    return `<button type="button" class="suggestion-item${active ? ' active' : ''}" data-index="${i}" id="suggestion-opt-${i}" role="option" aria-selected="${active}">
       <span class="suggestion-word"><span class="suggestion-prefix">${escapeHtml(token)}</span>${escapeHtml(rest)}</span>
       <span class="suggestion-kind">${kindLabel[item.kind] || ''}</span>
     </button>`;
   }).join('');
-  box.innerHTML = `<div class="suggestion-list">${itemsHtml}</div>`;
-  positionCommandSuggestions();
-  positionSuggestionConfirm();
+  box.innerHTML = `<div class="suggestion-list" role="presentation">${itemsHtml}</div>`;
   const confirmBtn = document.getElementById('suggestion-confirm');
   if (confirmBtn) confirmBtn.classList.add('show');
   box.classList.add('show');
+  repositionCommandSuggestions();
+  const ta = document.getElementById('answer-input');
+  if (ta) {
+    ta.setAttribute('aria-expanded', 'true');
+    ta.setAttribute('aria-activedescendant', 'suggestion-opt-' + suggestionState.active);
+  }
   // Repart du haut à chaque nouvelle saisie ; garde la suggestion active visible avec ↑/↓
   const list = box.querySelector('.suggestion-list');
   if (!list) return;
@@ -1617,12 +2018,28 @@ function applyCommandSuggestion(word) {
   const after = value.slice(end);
   const needsSpace = !/^\s/.test(after);
   const insertion = word + (needsSpace ? ' ' : '');
-  ta.focus();
-  ta.value = value.slice(0, start) + insertion + after;
   const caret = start + insertion.length;
+  ta.focus();
+  let applied = false;
+  // insertText passe par la pile d'annulation native du champ
+  try {
+    ta.setSelectionRange(start, end);
+    if (typeof document.execCommand === 'function') {
+      applied = document.execCommand('insertText', false, insertion);
+    }
+  } catch (e) { applied = false; }
+  if (!applied) {
+    if (typeof ta.setRangeText === 'function') {
+      ta.setRangeText(insertion, start, end, 'end');
+    } else {
+      ta.value = value.slice(0, start) + insertion + after;
+    }
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   ta.setSelectionRange(caret, caret);
   userAnswer = ta.value;
   hideCommandSuggestions();
+  scheduleSave();
 }
 
 function setupCommandSuggestions(textarea) {
@@ -1630,11 +2047,16 @@ function setupCommandSuggestions(textarea) {
   const box = document.getElementById('command-suggestions');
   textarea.addEventListener('input', updateCommandSuggestions);
   textarea.addEventListener('click', updateCommandSuggestions);
-  textarea.addEventListener('focus', () => setTimeout(updateCommandSuggestions, 0));
+  textarea.addEventListener('focus', () => {
+    clearTimeout(suggestionHideTimer);
+    setTimeout(updateCommandSuggestions, 0);
+  });
   textarea.addEventListener('blur', () => {
     clearTimeout(suggestionHideTimer);
     if (suggestionPointerActive) return;
-    suggestionHideTimer = setTimeout(hideCommandSuggestions, 150);
+    suggestionHideTimer = setTimeout(() => {
+      if (document.activeElement !== textarea) hideCommandSuggestions();
+    }, 150);
   });
   textarea.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -1678,14 +2100,19 @@ function setupCommandSuggestions(textarea) {
       const item = suggestionState && suggestionState.items[Number(btn.dataset.index)];
       if (item) applyCommandSuggestion(item.word);
     });
-    // Tactile : défilement manuel de la liste (fiable même dans une carte 3D), tap = sélection
+    // Tactile : défilement manuel avec inertie (fiable même dans une carte 3D), tap = sélection
     let touchStartY = 0, touchStartScroll = 0, touchMoved = false, touchItem = null;
+    let touchLastY = 0, touchLastTime = 0, touchVelocity = 0;
     box.addEventListener('touchstart', e => {
       if (e.touches.length !== 1) return;
       clearTimeout(suggestionHideTimer);
+      stopSuggestionMomentum();
       suggestionPointerActive = true;
       const list = box.querySelector('.suggestion-list');
       touchStartY = e.touches[0].clientY;
+      touchLastY = touchStartY;
+      touchLastTime = e.timeStamp;
+      touchVelocity = 0;
       touchStartScroll = list ? list.scrollTop : 0;
       touchMoved = false;
       touchItem = e.target.closest('.suggestion-item');
@@ -1693,7 +2120,12 @@ function setupCommandSuggestions(textarea) {
     }, {passive: true});
     box.addEventListener('touchmove', e => {
       if (e.touches.length !== 1) return;
-      const dy = e.touches[0].clientY - touchStartY;
+      const y = e.touches[0].clientY;
+      const dy = y - touchStartY;
+      const dt = e.timeStamp - touchLastTime;
+      if (dt > 0) touchVelocity = (y - touchLastY) / dt;
+      touchLastY = y;
+      touchLastTime = e.timeStamp;
       if (!touchMoved && Math.abs(dy) > 6) touchMoved = true;
       if (touchMoved) {
         e.preventDefault();
@@ -1708,11 +2140,17 @@ function setupCommandSuggestions(textarea) {
         e.preventDefault();
         const item = suggestionState && suggestionState.items[Number(touchItem.dataset.index)];
         if (item) applyCommandSuggestion(item.word);
+      } else if (touchMoved) {
+        const list = box.querySelector('.suggestion-list');
+        const recent = (e.timeStamp - touchLastTime) < 120;
+        startSuggestionMomentum(list, recent ? touchVelocity : 0);
       }
       touchItem = null;
+      touchMoved = false;
       suggestionPointerActive = false;
     }, {passive: false});
     box.addEventListener('touchcancel', () => {
+      stopSuggestionMomentum();
       touchItem = null;
       touchMoved = false;
       suggestionPointerActive = false;
@@ -1757,7 +2195,7 @@ function setupCommandSuggestions(textarea) {
   }
   if (!suggestionViewportBound) {
     suggestionViewportBound = true;
-    const refit = () => { if (suggestionState) renderCommandSuggestions(); };
+    const refit = () => { repositionCommandSuggestions(); };
     window.addEventListener('resize', refit);
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', refit);
@@ -1775,6 +2213,8 @@ function setupScrollIndicators() {
       const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 3;
       wrap.classList.toggle('scrollable', overflows);
       wrap.classList.toggle('at-bottom', !overflows || atBottom);
+      if (suggestionState) requestAnimationFrame(positionSuggestionConfirm);
+      if (suggestionState) requestAnimationFrame(positionCommandSuggestions);
     };
     wrap._updateScroll = update;
     scroller.onscroll = update;
@@ -1810,13 +2250,11 @@ function toggleFlip() {
   // On ne recrée pas la carte : la classe déclenche la rotation 3D
   updateUserAnswerDisplay();
   cardEl.classList.toggle('flipped', flipped);
+  cardEl.setAttribute('aria-label', flipped ? 'Revenir à la question' : 'Retourner la carte pour voir la réponse');
   requestAnimationFrame(setupScrollIndicators);
   const textarea = document.getElementById('answer-input');
-  if (flipped) {
-    if (textarea && document.activeElement === textarea) textarea.blur();
-  } else if (textarea) {
-    setTimeout(() => textarea.focus(), 350);
-  }
+  if (flipped && textarea && document.activeElement === textarea) textarea.blur();
+  saveProgress();
 }
 
 // Clic sur la carte : sauvegarde la saisie et retourne la carte
@@ -1842,6 +2280,8 @@ function nextCard() {
 function prevCard() {
   if (!started) return;
   if (sessionDone) {
+    const oldLayer = document.querySelector('.confetti-layer');
+    if (oldLayer) oldLayer.remove();
     sessionDone = false;
     currentIndex = cards.length - 1;
     flipped = false;
@@ -1859,46 +2299,143 @@ function prevCard() {
 
 function updateUI() {
   containerEl.classList.toggle('home', !started);
-  progressBar.classList.toggle('hidden', !started);
+  containerEl.classList.toggle('done-view', started && sessionDone);
+  progressWrap.classList.toggle('hidden', !started);
   navArrows.classList.toggle('hidden', !started);
-  const pct = (started && cards.length) ? ((currentIndex + 1) / cards.length * 100) : 0;
+  const total = cards.length;
+  const pct = (started && total) ? ((currentIndex + 1) / total * 100) : 0;
   progressFill.style.width = `${pct}%`;
+  progressBar.setAttribute('aria-valuenow', String(Math.round(pct)));
+  progressBar.setAttribute('aria-valuetext', (started && total) ? `Carte ${Math.min(currentIndex + 1, total)} sur ${total}` : '');
+  cardCounter.textContent = (started && total) ? `${Math.min(currentIndex + 1, total)} / ${total}` : '';
   btnPrev.disabled = !started || (currentIndex === 0 && !sessionDone);
   btnNext.disabled = !started || sessionDone;
   btnHome.disabled = !started;
+  // Toute mise à jour d'état est aussi le bon moment pour sauvegarder la session
+  saveProgress();
+}
+
+// ---- Annulation de la dernière réponse (✓ / ✕) ----
+let lastAction = null;
+let undoToastTimer = null;
+
+function captureUndoState() {
+  return {
+    learned: new Set(learned),
+    missed: new Set(missed),
+    cards: cards.slice(),
+    generatedDeck: generatedDeck.slice(),
+    currentIndex,
+    flipped,
+    userAnswer,
+    sessionDone,
+    filter,
+    started
+  };
+}
+
+function clearUndoToast() {
+  clearTimeout(undoToastTimer);
+  undoToastTimer = null;
+  lastAction = null;
+  const toast = document.getElementById('undo-toast');
+  if (toast) toast.classList.remove('show');
+}
+
+function showUndoToast(message, state) {
+  lastAction = state;
+  const toast = document.getElementById('undo-toast');
+  const text = document.getElementById('undo-toast-text');
+  if (!toast || !text) return;
+  text.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(undoToastTimer);
+  undoToastTimer = setTimeout(clearUndoToast, 6000);
+}
+
+function undoLastAction() {
+  if (!lastAction) return;
+  const state = lastAction;
+  clearUndoToast();
+  const oldLayer = document.querySelector('.confetti-layer');
+  if (oldLayer) oldLayer.remove();
+  learned = new Set(state.learned);
+  missed = new Set(state.missed);
+  cards = state.cards.slice();
+  generatedDeck = state.generatedDeck.slice();
+  currentIndex = state.currentIndex;
+  flipped = state.flipped;
+  userAnswer = state.userAnswer;
+  sessionDone = state.sessionDone;
+  filter = state.filter;
+  started = state.started;
+  if (started) {
+    filterTags.classList.add('hidden');
+    btnValidateFilters.classList.add('hidden');
+  } else {
+    filterTags.classList.remove('hidden');
+    btnValidateFilters.classList.remove('hidden');
+  }
+  renderCard();
+}
+
+// ---- Boîte de confirmation (réinitialisation) ----
+const confirmModal = document.getElementById('confirm-modal');
+const confirmCancel = document.getElementById('confirm-cancel');
+const confirmOk = document.getElementById('confirm-ok');
+let modalReturnFocus = null;
+
+function isModalOpen() { return !confirmModal.hidden; }
+
+function openConfirmModal() {
+  modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  confirmModal.hidden = false;
+  confirmCancel.focus();
+}
+
+function closeConfirmModal(restoreFocus = true) {
+  if (confirmModal.hidden) return;
+  confirmModal.hidden = true;
+  if (restoreFocus && modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
+  modalReturnFocus = null;
 }
 
 function markLearned() {
   if (!started || sessionDone || !cards[currentIndex]) return;
+  const snapshot = captureUndoState();
   const card = cards[currentIndex];
-  learned.add(card.q);
-  missed.delete(card.q);
-  saveProgress();
+  learned.add(cardKey(card));
+  missed.delete(cardKey(card));
   userAnswer = '';
   flipped = false;
   nextCard();
+  showUndoToast('Carte marquée comme sue.', snapshot);
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
 }
 
 function markMissed() {
   if (!started || sessionDone || !cards[currentIndex]) return;
+  const snapshot = captureUndoState();
   const card = cards[currentIndex];
-  missed.add(card.q);
-  learned.delete(card.q);
-  saveProgress();
+  missed.add(cardKey(card));
+  learned.delete(cardKey(card));
   userAnswer = '';
   flipped = false;
   nextCard();
+  showUndoToast('Carte marquée à revoir.', snapshot);
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
 }
 
 function reset() {
+  clearUndoToast();
+  hideCommandSuggestions();
   // Ne réinitialise que les cartes du paquet généré (les autres catégories gardent leur progression)
   const scope = generatedDeck.length ? generatedDeck : cards;
-  const questions = new Set(scope.map(c => c.q));
-  questions.forEach(q => {
-    learned.delete(q);
-    missed.delete(q);
+  const keys = new Set(scope.map(cardKey));
+  keys.forEach(k => {
+    learned.delete(k);
+    missed.delete(k);
   });
-  saveProgress();
   cards = [...scope];
   for (let i = cards.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -1910,16 +2447,26 @@ function reset() {
   sessionDone = false;
   started = true;
   filter = 'all';
+  filterTags.classList.add('hidden');
+  btnValidateFilters.classList.add('hidden');
+  const oldLayer = document.querySelector('.confetti-layer');
+  if (oldLayer) oldLayer.remove();
   renderCard();
 }
 
-function reviewMissed() {
-  const pack = generatedDeck.length ? generatedDeck : CARDS;
-  const reviewCards = pack.filter(c => missed.has(c.q));
+function reviewMissed(pool) {
+  const explicitPool = Array.isArray(pool);
+  const pack = explicitPool ? pool : (generatedDeck.length ? generatedDeck : CARDS);
+  const reviewCards = pack.filter(c => missed.has(cardKey(c)));
   if (reviewCards.length === 0) {
-    alert('Aucune erreur à revoir !');
+    filter = 'missed';
+    sessionDone = true;
+    renderCard();
     return;
   }
+  if (explicitPool) generatedDeck = [...pool];
+  clearUndoToast();
+  hideCommandSuggestions();
   cards = reviewCards;
   currentIndex = 0;
   flipped = false;
@@ -1927,6 +2474,8 @@ function reviewMissed() {
   sessionDone = false;
   started = true;
   filter = 'missed';
+  filterTags.classList.add('hidden');
+  btnValidateFilters.classList.add('hidden');
   renderCard();
 }
 
@@ -1935,26 +2484,49 @@ const blurTarget = (fn) => (e) => { e.currentTarget.blur(); fn(e); };
 btnPrev.addEventListener('click', blurTarget(prevCard));
 btnNext.addEventListener('click', blurTarget(nextCard));
 btnReset.addEventListener('click', (e) => {
-  const btn = e.currentTarget;
-  btn.blur();
-  btn.classList.remove('spin');
-  void btn.offsetWidth;
-  btn.classList.add('spin');
-  btn.addEventListener('animationend', () => btn.classList.remove('spin'), { once: true });
-  reset(e);
+  e.currentTarget.blur();
+  openConfirmModal();
 });
 btnHome.addEventListener('click', blurTarget(goHome));
 btnValidateFilters.addEventListener('click', generateCards);
 
-// Keyboard
+confirmCancel.addEventListener('click', () => closeConfirmModal());
+confirmOk.addEventListener('click', () => {
+  closeConfirmModal(false);
+  reset();
+});
+confirmModal.addEventListener('click', e => {
+  if (e.target === confirmModal) closeConfirmModal();
+});
+confirmModal.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const focusables = [confirmCancel, confirmOk];
+  const idx = focusables.indexOf(document.activeElement);
+  if (e.shiftKey && idx <= 0) { e.preventDefault(); focusables[focusables.length - 1].focus(); }
+  else if (!e.shiftKey && idx === focusables.length - 1) { e.preventDefault(); focusables[0].focus(); }
+});
+document.getElementById('undo-toast-btn').addEventListener('click', undoLastAction);
+
+// Keyboard : actif uniquement sur l'écran de carte, hors champ de saisie et hors modale
 document.addEventListener('keydown', e => {
+  if (isModalOpen()) {
+    if (e.key === 'Escape') { e.preventDefault(); closeConfirmModal(); }
+    return;
+  }
   const active = document.activeElement;
   const isTextInput = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable);
-  
-  // Raccourcis : ignorés lors de la saisie dans un champ
   if (isTextInput) return;
-  
-  switch(e.key) {
+  const key = e.key.toLowerCase();
+  // Ctrl/⌘ + Z : annule la dernière carte marquée
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && key === 'z') {
+    if (lastAction) { e.preventDefault(); undoLastAction(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!started || sessionDone || !cards.length) return;
+  if (active && active.closest && active.closest('button')) return;
+  if (e.repeat) return;
+  switch (e.key) {
     case 'ArrowRight': nextCard(); break;
     case 'ArrowLeft': prevCard(); break;
     case 'ArrowUp': case 'ArrowDown': toggleFlip(); break;
@@ -1962,6 +2534,8 @@ document.addEventListener('keydown', e => {
     case 'm': case 'M': markMissed(); break;
   }
 });
+
+window.addEventListener('pagehide', saveProgress);
 
 // Init
 loadProgress();

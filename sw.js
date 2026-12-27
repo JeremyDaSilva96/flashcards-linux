@@ -1,11 +1,11 @@
-const CACHE_NAME = 'flashcards-linux-v3';
+const CACHE_NAME = 'pencard-v4';
 const ASSETS = [
-  './',
   './index.html',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './orbitron-latin.woff2'
 ];
 
 self.addEventListener('install', event => {
@@ -33,11 +33,14 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(req)
         .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+          // Ne jamais mettre en cache une page d'erreur (404/500)
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./index.html').then(cached => cached || caches.match('./')))
     );
     return;
   }
@@ -46,7 +49,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(req).then(cached => {
       const network = fetch(req).then(res => {
-        if (res.ok) {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         }
