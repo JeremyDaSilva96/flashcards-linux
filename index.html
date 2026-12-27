@@ -750,7 +750,8 @@
     html.kb-open body {
       bottom: auto;
       height: var(--kb-vh, 100dvh);
-      padding: calc(8px + env(safe-area-inset-top, 0px)) 20px 52px;
+      padding-top: calc(8px + env(safe-area-inset-top, 0px));
+      padding-bottom: 52px;
     }
     html.kb-open header {
       max-height: 0;
@@ -790,7 +791,7 @@
       55% { transform: scale(1.045); }
       100% { transform: scale(1); }
     }
-    html.kb-open .flashcard-face { padding: 16px 16px 10px; }
+    html.kb-open .flashcard-face { padding-bottom: 10px; }
     html.kb-open .face-content { gap: 14px; }
     html.kb-open .answer-input-wrapper { margin-bottom: 4px; }
     @media (max-width: 600px) {
