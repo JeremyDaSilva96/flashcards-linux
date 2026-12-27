@@ -429,6 +429,12 @@
       scrollbar-width: thin;
       scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
     }
+    .command-suggestions::-webkit-scrollbar { width: 4px; }
+    .command-suggestions::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+    .command-suggestions::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+    }
     .command-suggestions.show { display: flex; }
     .suggestion-item {
       flex: 0 0 auto;
