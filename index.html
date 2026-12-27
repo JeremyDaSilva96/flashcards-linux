@@ -782,6 +782,14 @@
     html.kb-open .flashcard-face {
       height: var(--kb-card-h, calc(var(--kb-vh, 100dvh) - 60px - env(safe-area-inset-top, 0px)));
     }
+    html.kb-open .flashcard {
+      animation: cardZoomIn 0.4s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+    }
+    @keyframes cardZoomIn {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.045); }
+      100% { transform: scale(1); }
+    }
     html.kb-open .flashcard-face { padding: 16px 16px 10px; }
     html.kb-open .face-content { gap: 14px; }
     html.kb-open .answer-input-wrapper { margin-bottom: 4px; }
