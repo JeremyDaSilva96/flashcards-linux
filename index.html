@@ -602,17 +602,18 @@
     .empty-state h3 { margin-bottom: 10px; color: #f2f8ff; }
     .done-title {
       display: inline-block;
-      animation: doneTitleIn 0.65s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+      animation: doneTitleIn 0.8s cubic-bezier(0.3, 0.7, 0.3, 1) both;
     }
     .done-sub {
-      animation: doneSubIn 0.55s ease 0.18s both;
+      animation: doneSubIn 0.55s ease 0.3s both;
     }
     .done-actions {
-      animation: doneActionsIn 0.55s ease 0.34s both;
+      animation: doneActionsIn 0.55s ease 0.45s both;
     }
     @keyframes doneTitleIn {
-      0% { opacity: 0; transform: translateY(18px) scale(0.86); filter: blur(4px); }
-      60% { opacity: 1; transform: translateY(-3px) scale(1.04); filter: blur(0); }
+      0% { opacity: 0; transform: translateY(10px) scale(0.5); filter: blur(5px); }
+      45% { opacity: 1; transform: translateY(-4px) scale(1.22); filter: blur(0); }
+      72% { opacity: 1; transform: translateY(1px) scale(0.96); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes doneSubIn {
