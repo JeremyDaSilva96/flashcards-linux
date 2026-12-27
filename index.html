@@ -690,7 +690,14 @@
     @media (hover: hover) and (pointer: fine) {
       .arrow-btn:hover:not(:disabled) { border-color: #3498db; color: #3498db; transform: translateY(-1px); }
     }
-    .arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .arrow-btn:disabled {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: rgba(255, 255, 255, 0.45);
+      box-shadow: none;
+      opacity: 1;
+      cursor: not-allowed;
+    }
     /* Pas d'état survolé persistant sur le bouton Réinitialiser */
     .arrow-btn.reset-btn:hover,
     .arrow-btn.reset-btn:active {
