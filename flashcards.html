@@ -116,10 +116,28 @@
       .kbd-hint { display: block; }
     }
     .home-review-btn {
-      margin-top: 14px;
-      align-self: center;
+      margin: 14px 4px 0;
       padding: 11px 22px;
       font-size: 0.9rem;
+    }
+    .home-reset-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin: 14px 4px 0;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cfe1f4;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .home-reset-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.38); color: #f2f8ff; }
     }
     .container.home #flashcard-container {
       flex: 0 0 auto;
@@ -127,11 +145,22 @@
     }
     .container.home header { margin-bottom: 32px; }
     .container.home .empty-state { padding: 12px 10px 0; }
-    .container.home .empty-state p:not(.home-progress):not(.kbd-hint) {
+    .container.home .empty-state p:not(.home-progress):not(.kbd-hint):not(.home-notice) {
       color: #f2f8ff;
       font-weight: 700;
       font-size: 1.2rem;
       line-height: 1.4;
+    }
+    .container.home .empty-state .home-notice {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 169, 77, 0.14);
+      border: 1px solid rgba(255, 190, 120, 0.38);
+      color: #ffe3c7;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.45;
     }
     .container.home .filter-tags { margin-top: 22px; }
     .container.home .validate-btn { margin-top: auto; }
@@ -1216,6 +1245,8 @@ function loadProgress() {
     const normalize = list => new Set(list.map(v => byId.has(v) ? v : oldToId.get(v)).filter(Boolean));
     learned = normalize(data.learned);
     missed = normalize(data.missed);
+    // Une carte maîtrisée ne doit jamais être rejouée : on la retire des erreurs à revoir
+    learned.forEach(k => missed.delete(k));
     const s = data.session;
     if (s && typeof s === 'object' && Array.isArray(s.cards)) {
       const restoredCards = s.cards.map(id => byId.get(id)).filter(Boolean);
@@ -1268,14 +1299,6 @@ const btnHome = document.getElementById('btn-home');
 
 const categories = [...new Set(CARDS.map(c => c.cat))];
 
-function shuffleCards() {
-  cards = [...CARDS];
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-}
-
 function renderFilters() {
   filterTags.classList.toggle('hidden', started);
   filterTags.innerHTML = `
@@ -1296,6 +1319,8 @@ function renderFilters() {
         if (selectedFilters.has(f)) selectedFilters.delete(f);
         else selectedFilters.add(f);
       }
+      const notice = document.getElementById('home-notice');
+      if (notice) { notice.hidden = true; notice.textContent = ''; }
       renderFilters();
     });
   });
@@ -1314,11 +1339,18 @@ function renderFilters() {
 
 function generateCards() {
   if (!selectAll && selectedFilters.size === 0) return;
-  if (selectAll) {
-    shuffleCards();
-  } else {
-    cards = CARDS.filter(c => selectedFilters.has(c.cat));
+  // Une carte déjà maîtrisée n'est jamais rejouée : le paquet ne contient que les cartes restant à apprendre
+  const pool = CARDS.filter(c => (selectAll || selectedFilters.has(c.cat)) && !learned.has(cardKey(c)));
+  const notice = document.getElementById('home-notice');
+  if (pool.length === 0) {
+    if (notice) {
+      notice.textContent = 'Toutes les cartes de cette sélection sont déjà maîtrisées. Réinitialise la progression pour les rejouer.';
+      notice.hidden = false;
+    }
+    return;
   }
+  if (notice) { notice.hidden = true; notice.textContent = ''; }
+  cards = pool;
   // Mélange le paquet généré
   for (let i = cards.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -1507,13 +1539,22 @@ function renderCard() {
     container.innerHTML = `
       <div class="empty-state">
         <p>Sélectionne une ou plusieurs catégories ci-dessous puis valide.</p>
+        <p class="home-notice" id="home-notice" role="status" aria-live="polite" hidden></p>
         <p class="home-progress">${learnedCount} / ${CARDS.length} cartes maîtrisées</p>
         ${missedCards.length ? `<button type="button" class="btn-review home-review-btn" id="btn-home-review">Revoir mes erreurs</button>` : ''}
+        ${(learnedCount || missedCards.length) ? `<button type="button" class="home-reset-btn" id="btn-home-reset">Réinitialiser la progression</button>` : ''}
         <p class="kbd-hint">Clavier : ← / → changer de carte, ↑ / ↓ retourner, L = su, M = à revoir, Ctrl/⌘ + Z annuler.</p>
       </div>
     `;
     const homeReview = document.getElementById('btn-home-review');
     if (homeReview) homeReview.addEventListener('click', () => reviewMissed(CARDS));
+    const homeReset = document.getElementById('btn-home-reset');
+    if (homeReset) homeReset.addEventListener('click', () => openConfirmModal({
+      title: 'Réinitialiser la progression ?',
+      message: 'Toutes les cartes maîtrisées et à revoir seront remises à zéro.',
+      confirmLabel: 'Réinitialiser',
+      onConfirm: resetAllProgress
+    }));
     updateUI();
     return;
   }
@@ -2296,10 +2337,25 @@ function validateAndFlip() {
   toggleFlip(); // recto -> verso, et verso -> recto au clic
 }
 
+// Prochaine / précédente carte encore à apprendre (on saute les cartes déjà maîtrisées)
+function nextPlayableIndex(from) {
+  for (let i = from; i < cards.length; i++) {
+    if (!learned.has(cardKey(cards[i]))) return i;
+  }
+  return -1;
+}
+function prevPlayableIndex(from) {
+  for (let i = from; i >= 0; i--) {
+    if (!learned.has(cardKey(cards[i]))) return i;
+  }
+  return -1;
+}
+
 function nextCard() {
   if (!started || sessionDone) return;
-  if (currentIndex < cards.length - 1) {
-    currentIndex++;
+  const next = nextPlayableIndex(currentIndex + 1);
+  if (next !== -1) {
+    currentIndex = next;
     flipped = false;
     userAnswer = '';
     renderCard();
@@ -2321,8 +2377,9 @@ function prevCard() {
     renderCard();
     return;
   }
-  if (currentIndex > 0) {
-    currentIndex--;
+  const prev = prevPlayableIndex(currentIndex - 1);
+  if (prev !== -1) {
+    currentIndex = prev;
     flipped = false;
     userAnswer = '';
     renderCard();
@@ -2340,7 +2397,7 @@ function updateUI() {
   progressBar.setAttribute('aria-valuenow', String(Math.round(pct)));
   progressBar.setAttribute('aria-valuetext', (started && total) ? `Carte ${Math.min(currentIndex + 1, total)} sur ${total}` : '');
   cardCounter.textContent = (started && total) ? `${Math.min(currentIndex + 1, total)} / ${total}` : '';
-  btnPrev.disabled = !started || (currentIndex === 0 && !sessionDone);
+  btnPrev.disabled = !started || (!sessionDone && prevPlayableIndex(currentIndex - 1) === -1);
   btnNext.disabled = !started || sessionDone;
   btnHome.disabled = !started;
   // Toute mise à jour d'état est aussi le bon moment pour sauvegarder la session
@@ -2418,11 +2475,19 @@ function undoLastAction() {
 const confirmModal = document.getElementById('confirm-modal');
 const confirmCancel = document.getElementById('confirm-cancel');
 const confirmOk = document.getElementById('confirm-ok');
+const confirmTitle = document.getElementById('confirm-title');
+const confirmMessage = document.getElementById('confirm-message');
 let modalReturnFocus = null;
+let modalConfirmAction = null;
 
 function isModalOpen() { return !confirmModal.hidden; }
 
-function openConfirmModal() {
+function openConfirmModal(options = {}) {
+  const opts = options || {};
+  confirmTitle.textContent = opts.title || 'Réinitialiser le paquet ?';
+  confirmMessage.textContent = opts.message || 'La progression de ce paquet sera effacée et les cartes seront remélangées.';
+  confirmOk.textContent = opts.confirmLabel || 'Réinitialiser';
+  modalConfirmAction = typeof opts.onConfirm === 'function' ? opts.onConfirm : reset;
   modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   confirmModal.hidden = false;
   confirmCancel.focus();
@@ -2431,6 +2496,7 @@ function openConfirmModal() {
 function closeConfirmModal(restoreFocus = true) {
   if (confirmModal.hidden) return;
   confirmModal.hidden = true;
+  modalConfirmAction = null;
   if (restoreFocus && modalReturnFocus && document.contains(modalReturnFocus)) modalReturnFocus.focus();
   modalReturnFocus = null;
 }
@@ -2489,6 +2555,28 @@ function reset() {
   renderCard();
 }
 
+function resetAllProgress() {
+  clearUndoToast();
+  hideCommandSuggestions();
+  const oldLayer = document.querySelector('.confetti-layer');
+  if (oldLayer) oldLayer.remove();
+  learned.clear();
+  missed.clear();
+  cards = [];
+  generatedDeck = [];
+  currentIndex = 0;
+  flipped = false;
+  userAnswer = '';
+  sessionDone = false;
+  started = false;
+  filter = null;
+  filterTags.classList.remove('hidden');
+  btnValidateFilters.classList.remove('hidden');
+  renderFilters();
+  renderCard();
+  updateUI();
+}
+
 function reviewMissed(pool) {
   const explicitPool = Array.isArray(pool);
   const pack = explicitPool ? pool : (generatedDeck.length ? generatedDeck : CARDS);
@@ -2527,8 +2615,9 @@ btnValidateFilters.addEventListener('click', generateCards);
 
 confirmCancel.addEventListener('click', () => closeConfirmModal());
 confirmOk.addEventListener('click', () => {
+  const action = modalConfirmAction;
   closeConfirmModal(false);
-  reset();
+  if (action) action();
 });
 confirmModal.addEventListener('click', e => {
   if (e.target === confirmModal) closeConfirmModal();
