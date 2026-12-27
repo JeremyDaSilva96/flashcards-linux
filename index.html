@@ -730,20 +730,21 @@
       100% { transform: rotate(0deg); }
     }
     .arrow-btn.home-btn svg { width: 22px; height: 22px; }
-    /* Clavier iOS ouvert : on comprime la mise en page dans la zone visible au-dessus du clavier
-       pour que Safari n'ait pas besoin de décaler la page vers le haut */
+    /* Clavier iOS ouvert : la carte occupe la zone visible au-dessus du clavier
+       (titre, progression et flèches masqués) pour que le mode saisie reste toujours à la même position */
     html.kb-open body {
       bottom: auto;
       height: var(--kb-vh, 100dvh);
-      padding-bottom: 10px;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 20px 52px;
     }
+    html.kb-open header,
+    html.kb-open .progress-bar,
+    html.kb-open .nav-arrows { display: none !important; }
     html.kb-open .container {
       min-height: 0;
       height: 100%;
-      gap: 10px;
+      gap: 0;
     }
-    html.kb-open header { padding: 0; }
-    html.kb-open header h1 { font-size: 1.5rem; }
     html.kb-open #flashcard-container {
       flex: 1 1 0;
       min-height: 0;
@@ -760,8 +761,9 @@
       height: 100%;
       min-height: 0;
     }
-    html.kb-open .flashcard-face { padding: 14px 16px; }
+    html.kb-open .flashcard-face { padding: 16px 16px 10px; }
     html.kb-open .face-content { gap: 14px; }
+    html.kb-open .answer-input-wrapper { margin-bottom: 4px; }
     @media (max-width: 600px) {
       .container { gap: 28px; }
       .container.home { gap: 14px; }
