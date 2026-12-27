@@ -1615,14 +1615,14 @@ function applyCommandSuggestion(word) {
   const { start, end } = suggestionState;
   const value = ta.value;
   const after = value.slice(end);
-  const needsSpace = !after.startsWith(' ') && !after.startsWith('\n') && !after.startsWith('\t');
+  const needsSpace = !/^\s/.test(after);
   const insertion = word + (needsSpace ? ' ' : '');
+  ta.focus();
   ta.value = value.slice(0, start) + insertion + after;
   const caret = start + insertion.length;
   ta.setSelectionRange(caret, caret);
   userAnswer = ta.value;
   hideCommandSuggestions();
-  ta.focus();
 }
 
 function setupCommandSuggestions(textarea) {
@@ -1734,8 +1734,10 @@ function setupCommandSuggestions(textarea) {
     confirmBtn.addEventListener('touchstart', e => {
       clearTimeout(suggestionHideTimer);
       suggestionPointerActive = true;
+      // Garde le focus dans le textarea (le clavier reste ouvert) et évite que le champ perde sa valeur/curseur
+      e.preventDefault();
       e.stopPropagation();
-    }, {passive: true});
+    }, {passive: false});
     confirmBtn.addEventListener('touchend', e => {
       e.preventDefault();
       e.stopPropagation();
