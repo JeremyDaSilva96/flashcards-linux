@@ -878,10 +878,10 @@ function shuffleCards() {
 
 function renderFilters() {
   filterTags.innerHTML = `
-    <span class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all">Toutes (${CARDS.length})</span>
+    <span class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all">Toutes ${CARDS.length}</span>
     ${categories.map(cat => {
       const count = CARDS.filter(c => c.cat === cat).length;
-      return `<span class="filter-tag ${selectedFilters.has(cat) ? 'selected' : ''}" data-filter="${cat}">${cat} (${count})</span>`;
+      return `<span class="filter-tag ${selectedFilters.has(cat) ? 'selected' : ''}" data-filter="${cat}">${cat} ${count}</span>`;
     }).join('')}
   `;
   document.querySelectorAll('.filter-tag').forEach(tag => {
@@ -903,7 +903,7 @@ function renderFilters() {
   const hasSelection = selectAll || selectedFilters.size > 0;
   btnValidateFilters.disabled = !hasSelection;
   btnValidateFilters.textContent = hasSelection
-    ? `Valider (${count})`
+    ? `Valider ${count}`
     : 'Valider';
   if (hasSelection && !started) {
     btnValidateFilters.classList.remove('pulse');
