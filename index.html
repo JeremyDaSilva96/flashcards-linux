@@ -845,20 +845,20 @@ const CARDS = [
   // Partie 1 - Sprint Réflexes
   {q: "Affiche le chemin complet du dossier où tu te trouves.", a: "`pwd`\n\n*Affiche le \"Present Working Directory\".*", cat: "Sprint", phase: "Partie 1" },
   {q: "Liste tous les fichiers du dossier courant, y compris les fichiers cachés, avec leurs droits, leur taille et leur date.", a: "`ls -la`\n\n`-a` : inclut les fichiers commençant par `.` (cachés)\n`-l` : format long (droits, propriétaire, taille, date)", cat: "Sprint", phase: "Partie 1" },
-  {q: "1. Reviens à ton dossier personnel (home).\n2. Remonte dans le dossier parent.", a: "`cd ~`  (ou simplement `cd`)\n`cd ..`  # remonter au dossier parent", cat: "Sprint", phase: "Partie 1" },
+  {q: "1. Reviens à ton dossier personnel (home).\n2. Remonte dans le dossier parent.", a: "`cd ~`  (ou simplement `cd`)\n`cd ..`", cat: "Sprint", phase: "Partie 1" },
   {q: "Crée le dossier `recon`, puis crée un fichier vide `cibles.txt` à l'intérieur.", a: "`mkdir recon`\n`touch recon/cibles.txt`\n\n*Alternative : `mkdir -p recon && touch recon/cibles.txt`*", cat: "Sprint", phase: "Partie 1" },
   {q: "1. Renomme `recon/cibles.txt` en `recon/targets.txt`.\n2. Déplace `recon/targets.txt` vers `/tmp/`.", a: "`mv recon/cibles.txt recon/targets.txt`\n`mv recon/targets.txt /tmp/`\n\n*En une commande : `mv recon/cibles.txt /tmp/targets.txt`*", cat: "Sprint", phase: "Partie 1" },
   {q: "Supprime le dossier `recon` et tout ce qu'il contient, sans confirmation.", a: "`rm -rf recon`\n\n⚠️ Vérifie toujours le chemin avant `rm -rf` !", cat: "Sprint", phase: "Partie 1" },
-  {q: "1. Affiche le contenu de `/etc/resolv.conf`.\n2. Ouvre ce fichier dans un éditeur de terminal pour le modifier.", a: "`cat /etc/resolv.conf`   # Lecture intégrale\n`nano /etc/resolv.conf`  # Édition en terminal", cat: "Sprint", phase: "Partie 1" },
+  {q: "1. Affiche le contenu de `/etc/resolv.conf`.\n2. Ouvre ce fichier dans un éditeur de terminal pour le modifier.", a: "`cat /etc/resolv.conf`\n`nano /etc/resolv.conf`", cat: "Sprint", phase: "Partie 1" },
 
   // Phase A
   {q: "1. Affiche ton nom d'utilisateur.\n2. Affiche ton UID et tes groupes.", a: "`whoami`\n`id`\n\n- `whoami` : nom de l'utilisateur actif\n- `id` : uid, gid, et groupes (ex: sudo, wheel)", cat: "Reconnaissance", phase: "Phase A" },
   {q: "1. Affiche le nom de la machine.\n2. Affiche la version du noyau et l'architecture.", a: "`hostname`\n`uname -a`\n\n`uname -a` crucial en pentest pour identifier d'éventuels kernel exploits.", cat: "Reconnaissance", phase: "Phase A" },
-  {q: "1. Affiche depuis combien de temps la machine tourne et sa charge.\n2. Affiche l'espace disque libre, en format lisible.\n3. Affiche la mémoire libre, en format lisible.", a: "`uptime`    # temps + load average\n`df -h`     # disk free human-readable\n`free -h`   # RAM + Swap human-readable", cat: "Reconnaissance", phase: "Phase A" },
+  {q: "1. Affiche depuis combien de temps la machine tourne et sa charge.\n2. Affiche l'espace disque libre, en format lisible.\n3. Affiche la mémoire libre, en format lisible.", a: "`uptime`\n`df -h`\n`free -h`", cat: "Reconnaissance", phase: "Phase A" },
 
   // Phase B
   {q: "Vérifie le type réel de `backup.pdf` sans te fier à son extension : est-ce un vrai PDF ou un script ?", a: "`file backup.pdf`\n\nExamine les \"magic numbers\" (entêtes binaires) pour déterminer le type réel : `ASCII text`, `ELF executable`, etc.", cat: "Fichiers", phase: "Phase B" },
-  {q: "Dans `/var/log/syslog` (environ 10 000 lignes) :\n1. Lis le fichier page par page et cherche un mot.\n2. Affiche les 15 premières lignes.\n3. Affiche les 25 dernières lignes.\n4. Suis en direct `/var/log/auth.log`.", a: "`less /var/log/syslog`        # Espace=avancer, /mot=chercher, q=quitter\n`head -n 15 /var/log/syslog`\n`tail -n 25 /var/log/syslog`\n`tail -f /var/log/auth.log`    # -f = follow", cat: "Fichiers", phase: "Phase B" },
+  {q: "Dans `/var/log/syslog` (environ 10 000 lignes) :\n1. Lis le fichier page par page et cherche un mot.\n2. Affiche les 15 premières lignes.\n3. Affiche les 25 dernières lignes.\n4. Suis en direct `/var/log/auth.log`.", a: "`less /var/log/syslog`\n`head -n 15 /var/log/syslog`\n`tail -n 25 /var/log/syslog`\n`tail -f /var/log/auth.log`", cat: "Fichiers", phase: "Phase B" },
 
   // Phase C
   {q: "Cherche le mot « password » dans tout `/var/www/`, sans tenir compte de la casse, et cache les erreurs d'accès.", a: "`grep -ri \"password\" /var/www/ 2>/dev/null`\n\n`-r` : récursif\n`-i` : ignore casse\n`2>/dev/null` : redirige stderr vers le trou noir", cat: "Recherche", phase: "Phase C" },
@@ -870,7 +870,7 @@ const CARDS = [
   {q: "Vérifie si `ssh` et `apache2` sont en cours d'exécution en filtrant la liste des processus.", a: "`ps aux | grep ssh`\n`ps aux | grep apache2`\n\n`ps aux` : tous processus de tous utilisateurs\n`| grep` : isole la ligne qui t'intéresse", cat: "Pipes", phase: "Phase D" },
 
   // Phase E
-  {q: "1. Rend `exploit.sh` exécutable pour son propriétaire.\n2. Donne à un script `rwx` pour le propriétaire et `r-x` pour le groupe et les autres.\n3. Donne à `id_rsa` `rw` pour le propriétaire uniquement.\n4. Applique `755` à `dossier_web/` et à tout son contenu.", a: "`chmod +x exploit.sh`\n`chmod 755 exploit.sh`   # 7=rwx, 5=r-x, 5=r-x\n`chmod 600 ~/.ssh/id_rsa` # 6=rw-, 0=---, 0=---\n`chmod -R 755 dossier_web/`", cat: "Permissions", phase: "Phase E" },
+  {q: "1. Rend `exploit.sh` exécutable pour son propriétaire.\n2. Donne à un script `rwx` pour le propriétaire et `r-x` pour le groupe et les autres.\n3. Donne à `id_rsa` `rw` pour le propriétaire uniquement.\n4. Applique `755` à `dossier_web/` et à tout son contenu.", a: "`chmod +x exploit.sh`\n`chmod 755 exploit.sh`\n`chmod 600 ~/.ssh/id_rsa`\n`chmod -R 755 dossier_web/`", cat: "Permissions", phase: "Phase E" },
   {q: "1. Donne `root` comme propriétaire à `script.py`.\n2. Donne `www-data:www-data` à `/var/www/html/` et à tout son contenu.\n3. Affiche le `umask` actuel.", a: "`sudo chown root script.py`\n`sudo chown -R www-data:www-data /var/www/html/`\n`umask`", cat: "Permissions", phase: "Phase E" },
 
   // Phase F
@@ -880,7 +880,7 @@ const CARDS = [
   {q: "`data.txt` contient un hexdump d'un fichier compressé en plusieurs couches (gzip, bzip2, tar…). Convertis-le en binaire, puis décompresse-le jusqu'à obtenir le texte en clair.", a: "`xxd -r data.txt > data.bin`\n\nBOUCLE :\n1. `file data.bin` → type\n2. `mv` avec BONNE extension (.gz, .bz2, rien pour tar)\n3. Décompresseur : `gunzip` / `bunzip2` / `tar -xf`\n4. Retour à 1 jusqu'à `ASCII text`\n5. `cat data`", cat: "Binaires", phase: "Phase F" },
 
   // Phase G
-  {q: "Un service écoute sur `localhost:30000` (TCP brut). Envoie-lui le mot de passe et lis sa réponse dans la même connexion.", a: "`nc 127.0.0.1 30000`          # interactif\n`cat /etc/bandit_pass/bandit14 | nc 127.0.0.1 30000`  # pipe\n\n`nc` = tuyau TCP transparent\nRetour à la ligne (Entrée) indispensable\nService ferme après 1 échange → même session", cat: "Réseau", phase: "Phase G" },
+  {q: "Un service écoute sur `localhost:30000` (TCP brut). Envoie-lui le mot de passe et lis sa réponse dans la même connexion.", a: "`nc 127.0.0.1 30000`\n`cat /etc/bandit_pass/bandit14 | nc 127.0.0.1 30000`\n\n`nc` = tuyau TCP transparent\nRetour à la ligne (Entrée) indispensable\nService ferme après 1 échange → même session", cat: "Réseau", phase: "Phase G" },
   {q: "Un service écoute sur `localhost:30001` en TLS. Envoie-lui le mot de passe sans afficher le certificat ni le handshake.", a: "`openssl s_client -connect 127.0.0.1:30001 -quiet`\n\n- `openssl s_client` : client TLS générique\n- `-connect hôte:port` : cible\n- `-quiet` : **clé** — supprime cert/handshake, montre seulement réponse\n- Sans `-quiet` : réponse noyée dans logs TLS", cat: "Réseau", phase: "Phase G" },
 
   // Phase H
