@@ -632,22 +632,25 @@
     }
     .confetti-piece {
       position: absolute;
-      top: -14vh;
       width: 9px;
       height: 15px;
       border-radius: 2px;
       opacity: 0;
-      animation: confettiFall var(--dur, 2.8s) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay, 0s) forwards;
+      transform: translate(-50%, -50%);
+      animation: confettiBurst var(--dur, 1.5s) cubic-bezier(0.16, 0.8, 0.3, 1) var(--delay, 0s) forwards;
     }
-    @keyframes confettiFall {
+    @keyframes confettiBurst {
       0% {
         opacity: 1;
-        transform: translate3d(0, 0, 0) rotate(0deg);
+        transform: translate(-50%, -50%) translate(0, 0) scale(0.4) rotate(0deg);
       }
-      85% { opacity: 1; }
+      60% {
+        opacity: 1;
+        transform: translate(-50%, -50%) translate(calc(var(--tx) * 0.88), var(--ty)) scale(1) rotate(var(--spin));
+      }
       100% {
         opacity: 0;
-        transform: translate3d(var(--drift, 0px), 118vh, 0) rotate(var(--spin, 720deg));
+        transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 48px)) scale(0.85) rotate(calc(var(--spin) * 1.25));
       }
     }
     .done-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
@@ -946,17 +949,28 @@ function launchConfetti() {
   const layer = document.createElement('div');
   layer.className = 'confetti-layer';
   layer.setAttribute('aria-hidden', 'true');
+  const anchor = document.querySelector('.empty-state');
+  const rect = anchor ? anchor.getBoundingClientRect() : null;
+  const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
   const colors = ['#5cc3ff', '#8fd4ff', '#e9f5ff', '#c3a8ff', '#ffd28f', '#ffffff'];
   const count = 64;
+  const maxRadius = Math.min(Math.max(window.innerWidth * 0.55, 150), 340);
   for (let i = 0; i < count; i++) {
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
-    piece.style.left = (Math.random() * 100) + 'vw';
+    const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+    const distance = 70 + Math.random() * (maxRadius - 70);
+    const tx = Math.cos(angle) * distance;
+    const ty = Math.sin(angle) * distance;
+    piece.style.left = cx + 'px';
+    piece.style.top = cy + 'px';
     piece.style.background = colors[i % colors.length];
-    piece.style.setProperty('--drift', (Math.random() * 220 - 110) + 'px');
+    piece.style.setProperty('--tx', tx.toFixed(1) + 'px');
+    piece.style.setProperty('--ty', ty.toFixed(1) + 'px');
     piece.style.setProperty('--spin', (Math.random() * 1080 - 540) + 'deg');
-    piece.style.setProperty('--dur', (2.2 + Math.random() * 1.8) + 's');
-    piece.style.setProperty('--delay', (Math.random() * 0.45) + 's');
+    piece.style.setProperty('--dur', (1.1 + Math.random() * 0.8) + 's');
+    piece.style.setProperty('--delay', (Math.random() * 0.12) + 's');
     if (i % 3 === 0) {
       piece.style.borderRadius = '50%';
       piece.style.width = '8px';
@@ -968,7 +982,7 @@ function launchConfetti() {
     layer.appendChild(piece);
   }
   document.body.appendChild(layer);
-  setTimeout(() => layer.remove(), 5000);
+  setTimeout(() => layer.remove(), 3000);
 }
 
 function renderDone() {
