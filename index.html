@@ -1067,7 +1067,7 @@ function renderDone() {
   `;
   const reviewBtn = document.getElementById('btn-done-review');
   if (reviewBtn) reviewBtn.addEventListener('click', reviewMissed);
-  launchConfetti();
+  if (count === 0) launchConfetti();
   updateUI();
 }
 
