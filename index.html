@@ -600,6 +600,56 @@
     }
     .empty-state { text-align: center; padding: 60px 20px; color: #c7d9ec; }
     .empty-state h3 { margin-bottom: 10px; color: #f2f8ff; }
+    .done-title {
+      display: inline-block;
+      animation: doneTitleIn 0.65s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+    }
+    .done-sub {
+      animation: doneSubIn 0.55s ease 0.18s both;
+    }
+    .done-actions {
+      animation: doneActionsIn 0.55s ease 0.34s both;
+    }
+    @keyframes doneTitleIn {
+      0% { opacity: 0; transform: translateY(18px) scale(0.86); filter: blur(4px); }
+      60% { opacity: 1; transform: translateY(-3px) scale(1.04); filter: blur(0); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes doneSubIn {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes doneActionsIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 300;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -14vh;
+      width: 9px;
+      height: 15px;
+      border-radius: 2px;
+      opacity: 0;
+      animation: confettiFall var(--dur, 2.8s) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay, 0s) forwards;
+    }
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) rotate(0deg);
+      }
+      85% { opacity: 1; }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--drift, 0px), 118vh, 0) rotate(var(--spin, 720deg));
+      }
+    }
     .done-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 26px; }
     .done-btn { padding: 12px 22px; }
     .nav-arrows {
@@ -890,21 +940,53 @@ function packMissedCount() {
   return scope.filter(c => missed.has(c.q)).length;
 }
 
+function launchConfetti() {
+  const oldLayer = document.querySelector('.confetti-layer');
+  if (oldLayer) oldLayer.remove();
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  const colors = ['#5cc3ff', '#8fd4ff', '#e9f5ff', '#c3a8ff', '#ffd28f', '#ffffff'];
+  const count = 64;
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    piece.style.left = (Math.random() * 100) + 'vw';
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--drift', (Math.random() * 220 - 110) + 'px');
+    piece.style.setProperty('--spin', (Math.random() * 1080 - 540) + 'deg');
+    piece.style.setProperty('--dur', (2.2 + Math.random() * 1.8) + 's');
+    piece.style.setProperty('--delay', (Math.random() * 0.45) + 's');
+    if (i % 3 === 0) {
+      piece.style.borderRadius = '50%';
+      piece.style.width = '8px';
+      piece.style.height = '8px';
+    } else if (i % 3 === 1) {
+      piece.style.width = '6px';
+      piece.style.height = '18px';
+    }
+    layer.appendChild(piece);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 5000);
+}
+
 function renderDone() {
   if (filter === 'missed') {
     const count = packMissedCount();
     if (count === 0) {
       container.innerHTML = `
         <div class="empty-state">
-          <h3>Toutes les erreurs sont corrigées ! 🎉</h3>
-          <p>Utilise l'icône de réinitialisation en bas pour recommencer le paquet.</p>
+          <h3 class="done-title">Sans faute, tout est corrigé !</h3>
+          <p class="done-sub">Utilise l'icône de réinitialisation en bas pour recommencer le paquet.</p>
         </div>
       `;
+      launchConfetti();
     } else {
       container.innerHTML = `
         <div class="empty-state">
-          <h3>🎉 Révision terminée !</h3>
-          <p>Tu as encore ${count} erreur${count > 1 ? 's' : ''} à revoir.</p>
+          <h3 class="done-title">Révision terminée</h3>
+          <p class="done-sub">Encore ${count} erreur${count > 1 ? 's' : ''} à revoir.</p>
           <div class="done-actions">
             <button class="btn-review done-btn" id="btn-done-review">Revoir erreurs (${count})</button>
           </div>
@@ -918,8 +1000,8 @@ function renderDone() {
   const count = packMissedCount();
   container.innerHTML = `
     <div class="empty-state">
-      <h3>🎉 Toutes les cartes ont été vues !</h3>
-      <p>${count ? `Tu as ${count} erreur${count > 1 ? 's' : ''} à revoir.` : 'Aucune erreur à revoir, bravo !'}</p>
+      <h3 class="done-title">Paquet terminé !</h3>
+      <p class="done-sub">${count ? `${count} erreur${count > 1 ? 's' : ''} à revoir.` : 'Sans faute, zéro erreur.'}</p>
       <div class="done-actions">
         ${count ? `<button class="btn-review done-btn" id="btn-done-review">Revoir erreurs (${count})</button>` : ''}
       </div>
@@ -927,6 +1009,7 @@ function renderDone() {
   `;
   const reviewBtn = document.getElementById('btn-done-review');
   if (reviewBtn) reviewBtn.addEventListener('click', reviewMissed);
+  launchConfetti();
   updateUI();
 }
 
@@ -948,7 +1031,7 @@ function renderCard() {
     const isReviewDone = filter === 'missed';
     container.innerHTML = `
       <div class="empty-state">
-        <h3>${isReviewDone ? 'Toutes les erreurs sont corrigées ! 🎉' : 'Aucune carte'}</h3>
+        <h3>${isReviewDone ? 'Toutes les erreurs sont corrigées !' : 'Aucune carte'}</h3>
         <p>${isReviewDone ? 'Utilise 🔄 en bas pour recommencer le paquet.' : 'Utilise 🔄 en bas pour recommencer.'}</p>
       </div>
     `;
@@ -1470,7 +1553,7 @@ function reviewMissed() {
   const pack = generatedDeck.length ? generatedDeck : CARDS;
   const reviewCards = pack.filter(c => missed.has(c.q));
   if (reviewCards.length === 0) {
-    alert('Aucune erreur à revoir ! 🎉');
+    alert('Aucune erreur à revoir !');
     return;
   }
   cards = reviewCards;
