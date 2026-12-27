@@ -1384,31 +1384,26 @@ function renderCommandSuggestions() {
       <span class="suggestion-kind">${kindLabel[item.kind] || ''}</span>
     </button>`;
   }).join('');
-  // Limite la hauteur de la liste à l'espace réellement visible au-dessus d'elle
-  // (bord haut de la carte ET haut de l'écran visible quand le clavier décale la vue)
+  // Limite la hauteur de la liste à l'espace disponible au-dessus d'elle (sinon le haut est coupé par la carte)
   const wrapper = box.parentElement;
   if (wrapper) {
     const wrapRect = wrapper.getBoundingClientRect();
     const clipEl = wrapper.closest('.face-content') || wrapper.closest('.flashcard-face');
     const clipRect = clipEl ? clipEl.getBoundingClientRect() : null;
-    const vv = window.visualViewport;
-    const visibleTop = vv ? vv.offsetTop : 0;
-    const topLimit = Math.max(6, clipRect ? clipRect.top + 6 : 6, visibleTop + 8);
+    const topLimit = Math.max(6, clipRect ? clipRect.top + 6 : 6);
     const available = wrapRect.top - 8 - topLimit;
     box.style.maxHeight = Math.max(24, Math.min(190, available)) + 'px';
   }
   box.classList.add('show');
   // Garde la suggestion active visible dans la liste (et repart du haut à chaque nouvelle saisie)
-  if (suggestionState.active === 0) {
-    box.scrollTop = 0;
+  const activeEl = box.querySelector('.suggestion-item.active');
+  if (activeEl) {
+    const top = activeEl.offsetTop;
+    const bottom = top + activeEl.offsetHeight;
+    if (top < box.scrollTop) box.scrollTop = Math.max(0, top - 8);
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight + 8;
   } else {
-    const activeEl = box.querySelector('.suggestion-item.active');
-    if (activeEl) {
-      const top = activeEl.offsetTop;
-      const bottom = top + activeEl.offsetHeight;
-      if (top < box.scrollTop) box.scrollTop = Math.max(0, top - 8);
-      else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight + 8;
-    }
+    box.scrollTop = 0;
   }
 }
 
@@ -1519,10 +1514,7 @@ function setupCommandSuggestions(textarea) {
   }
   const refit = () => { if (suggestionState) renderCommandSuggestions(); };
   window.addEventListener('resize', refit);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', refit);
-    window.visualViewport.addEventListener('scroll', refit);
-  }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', refit);
 }
 
 function setupScrollIndicators() {
