@@ -1090,7 +1090,7 @@
         radial-gradient(circle at 50% 45%, rgba(92, 195, 255, 0.16), transparent 48%),
         linear-gradient(to bottom, rgba(4, 15, 28, 0.76) 0%, rgba(4, 15, 28, 0.76) calc(100% - 56px), rgba(4, 15, 28, 0) 100%);
       opacity: 1;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .deck-build.is-leaving { opacity: 0; pointer-events: none; }
     .deck-build-stage {
@@ -1111,26 +1111,28 @@
       margin: -95px 0 0 -95px;
       border-radius: 50%;
       pointer-events: none;
-      background: radial-gradient(circle, rgba(92, 195, 255, 0.55) 0%, rgba(47, 143, 224, 0.2) 44%, rgba(47, 143, 224, 0) 70%);
+      background: radial-gradient(circle, rgba(92, 195, 255, 0.5) 0%, rgba(47, 143, 224, 0.18) 44%, rgba(47, 143, 224, 0) 70%);
       opacity: 0;
-      animation: deckGlow 0.68s ease 0.34s both;
+      will-change: transform, opacity;
+      animation: deckGlow 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both;
     }
     @keyframes deckGlow {
-      0% { opacity: 0; transform: scale(0.4); }
-      35% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(1.4); }
+      0% { opacity: 0; transform: scale(0.5); }
+      42% { opacity: 0.9; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.35); }
     }
     .deck-stack {
       position: relative;
       width: 96px;
       height: 132px;
-      transform-origin: 50% 72%;
-      animation: deckStackSettle 0.56s cubic-bezier(0.22, 0.9, 0.3, 1.1) 0.4s both;
+      transform-origin: 50% 76%;
+      will-change: transform;
+      animation: deckStackSettle 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.38s both;
     }
     @keyframes deckStackSettle {
-      0% { transform: scale(1) rotate(0deg); }
-      35% { transform: scale(1.075) rotate(-2deg); }
-      68% { transform: scale(0.98) rotate(1.2deg); }
+      0% { transform: scale(0.94) rotate(0deg); }
+      42% { transform: scale(1.035) rotate(-1deg); }
+      72% { transform: scale(0.997) rotate(0.3deg); }
       100% { transform: scale(1) rotate(0deg); }
     }
     .deck-card {
@@ -1143,7 +1145,7 @@
         linear-gradient(145deg, #3d9cf0 0%, #1f6fc0 52%, #123e75 100%);
       box-shadow: 0 10px 24px rgba(4, 15, 34, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.42);
       will-change: transform, opacity;
-      animation: deckCardGather 0.46s cubic-bezier(0.2, 0.86, 0.3, 1.08) both;
+      animation: deckCardGather 0.62s cubic-bezier(0.22, 0.61, 0.36, 1) both;
       animation-delay: var(--d, 0ms);
     }
     .deck-card::before {
@@ -1154,30 +1156,15 @@
       border: 1px solid rgba(234, 248, 255, 0.28);
       pointer-events: none;
     }
-    .deck-card::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 26px;
-      height: 26px;
-      margin: -13px 0 0 -13px;
-      border-radius: 7px;
-      border: 2px solid rgba(234, 248, 255, 0.55);
-      background: linear-gradient(145deg, rgba(255, 207, 154, 0.4), rgba(255, 169, 77, 0.12));
-      box-shadow: 0 0 14px rgba(92, 195, 255, 0.4);
-      transform: rotate(45deg);
-      pointer-events: none;
-    }
     @keyframes deckCardGather {
       0% {
         opacity: 0;
-        transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)) scale(0.72);
+        transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)) scale(0.84);
       }
-      18% { opacity: 1; }
-      72% {
+      22% { opacity: 1; }
+      70% {
         opacity: 1;
-        transform: translate(0px, var(--ty, 0px)) rotate(var(--tr, 0deg)) scale(1.05);
+        transform: translate(0px, var(--ty, 0px)) rotate(var(--tr, 0deg)) scale(1.015);
       }
       100% {
         opacity: 1;
@@ -1196,16 +1183,18 @@
       position: absolute;
       top: -30%;
       bottom: -30%;
-      left: -60%;
-      width: 36%;
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
-      transform: skewX(-18deg);
-      animation: deckSheen 0.5s ease 0.5s both;
+      left: 0;
+      width: 38%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+      opacity: 0;
+      will-change: transform, opacity;
+      transform: translateX(-180%) skewX(-18deg);
+      animation: deckSheen 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.42s both;
     }
     @keyframes deckSheen {
-      0% { left: -60%; opacity: 0; }
-      25% { opacity: 1; }
-      100% { left: 130%; opacity: 0; }
+      0% { transform: translateX(-180%) skewX(-18deg); opacity: 0; }
+      22% { opacity: 0.85; }
+      100% { transform: translateX(360%) skewX(-18deg); opacity: 0; }
     }
     .deck-build-label {
       margin-top: 4px;
@@ -1215,10 +1204,10 @@
       text-transform: uppercase;
       color: #a9d6ff;
       opacity: 0;
-      animation: deckLabelIn 0.4s cubic-bezier(0.22, 0.8, 0.3, 1) 0.32s both;
+      animation: deckLabelIn 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) 0.34s both;
     }
     @keyframes deckLabelIn {
-      0% { opacity: 0; transform: translateY(8px); }
+      0% { opacity: 0; transform: translateY(10px); }
       100% { opacity: 1; transform: translateY(0); }
     }
     .deck-build-count {
@@ -1233,11 +1222,10 @@
       letter-spacing: 0.04em;
       color: #f2f8ff;
       opacity: 0;
-      animation: deckCountIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.44s both;
+      animation: deckCountIn 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) 0.46s both;
     }
     @keyframes deckCountIn {
-      0% { opacity: 0; transform: translateY(8px) scale(0.72); }
-      65% { opacity: 1; transform: translateY(0) scale(1.08); }
+      0% { opacity: 0; transform: translateY(10px) scale(0.86); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .modal-overlay {
@@ -3909,9 +3897,9 @@ btnHome.addEventListener('click', blurTarget(goHome));
 // Valider : animation d'appui puis petite animation de « création du paquet » avant le lancement
 let validateLaunching = false;
 const VALIDATE_ANIM_MS = 360;
-const DECK_BUILD_DELAY_MS = 110;
-const DECK_BUILD_HOLD_MS = 660;
-const DECK_BUILD_FADE_MS = 220;
+const DECK_BUILD_DELAY_MS = 100;
+const DECK_BUILD_HOLD_MS = 720;
+const DECK_BUILD_FADE_MS = 300;
 
 function playDeckBuild(count) {
   const old = document.querySelector('.deck-build');
@@ -3934,7 +3922,7 @@ function playDeckBuild(count) {
     const ty = -(i * 1.4).toFixed(1);
     const tr = (i - 3) * 0.8;
     const sheen = i === fan.length - 1 ? '<span class="deck-sheen"></span>' : '';
-    return `<span class="deck-card" style="z-index:${i + 1};--fx:${f.x}px;--fy:${f.y}px;--fr:${f.r}deg;--ty:${ty}px;--tr:${tr}deg;--d:${i * 24}ms">${sheen}</span>`;
+    return `<span class="deck-card" style="z-index:${i + 1};--fx:${f.x}px;--fy:${f.y}px;--fr:${f.r}deg;--ty:${ty}px;--tr:${tr}deg;--d:${i * 22}ms">${sheen}</span>`;
   }).join('');
   layer.innerHTML = `
     <div class="deck-build-stage">
@@ -3946,7 +3934,7 @@ function playDeckBuild(count) {
   `;
   document.body.appendChild(layer);
   setTimeout(() => layer.classList.add('is-leaving'), DECK_BUILD_HOLD_MS);
-  setTimeout(() => layer.remove(), DECK_BUILD_HOLD_MS + DECK_BUILD_FADE_MS + 60);
+  setTimeout(() => layer.remove(), DECK_BUILD_HOLD_MS + DECK_BUILD_FADE_MS + 80);
 }
 
 function onValidatePress() {
