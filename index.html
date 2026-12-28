@@ -351,12 +351,14 @@
       opacity: 1;
       cursor: not-allowed;
     }
-    .validate-btn.pulse { animation: validatePulse 0.5s ease; }
-    @keyframes validatePulse {
-      0% { transform: scale(1); }
-      35% { transform: scale(1.13); }
-      65% { transform: scale(0.95); }
-      100% { transform: scale(1); }
+    .validate-btn:active:not(:disabled) { transform: scale(0.95); }
+    /* Animation jouée uniquement quand on appuie sur Valider */
+    .validate-btn.pulse { animation: validatePress 0.36s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+    @keyframes validatePress {
+      0% { transform: scale(1); filter: brightness(1); }
+      28% { transform: scale(0.92); filter: brightness(1.12); }
+      64% { transform: scale(1.09); filter: brightness(1.2); }
+      100% { transform: scale(1); filter: brightness(1); }
     }
     .flashcard {
       position: relative;
@@ -2057,13 +2059,6 @@ function syncValidateButton() {
   const hasSelection = selectAll || selectedFilters.size > 0;
   btnValidateFilters.disabled = !hasSelection;
   btnValidateFilters.textContent = 'Valider';
-  if (hasSelection && !started) {
-    btnValidateFilters.classList.remove('pulse');
-    void btnValidateFilters.offsetWidth;
-    btnValidateFilters.classList.add('pulse');
-  } else {
-    btnValidateFilters.classList.remove('pulse');
-  }
 }
 
 function renderFilters() {
@@ -3762,7 +3757,24 @@ btnReset.addEventListener('click', (e) => {
   openConfirmModal();
 });
 btnHome.addEventListener('click', blurTarget(goHome));
-btnValidateFilters.addEventListener('click', generateCards);
+// Valider : petite animation d'appui, puis lancement du paquet à la fin de l'animation
+let validateLaunching = false;
+const VALIDATE_ANIM_MS = 360;
+function onValidatePress() {
+  if (validateLaunching) return;
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (reduced) { generateCards(); return; }
+  validateLaunching = true;
+  btnValidateFilters.classList.remove('pulse');
+  void btnValidateFilters.offsetWidth;
+  btnValidateFilters.classList.add('pulse');
+  setTimeout(() => {
+    validateLaunching = false;
+    btnValidateFilters.classList.remove('pulse');
+    generateCards();
+  }, VALIDATE_ANIM_MS);
+}
+btnValidateFilters.addEventListener('click', onValidatePress);
 
 confirmCancel.addEventListener('click', () => closeConfirmModal());
 confirmOk.addEventListener('click', () => {
