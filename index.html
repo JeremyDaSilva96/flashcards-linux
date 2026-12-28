@@ -297,19 +297,6 @@
     #filter-tags .filter-tag.fx-soft {
       animation: chipSoftPop 0.34s ease both;
     }
-    .chip-spark {
-      position: absolute;
-      z-index: 3;
-      width: 9px;
-      height: 9px;
-      margin: -4.5px 0 0 -4.5px;
-      background: var(--c, #8fd8ff);
-      clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
-      pointer-events: none;
-      opacity: 0;
-      animation: chipSpark 0.58s cubic-bezier(0.16, 0.72, 0.3, 1) both;
-      animation-delay: var(--d, 0ms);
-    }
     @keyframes chipSelectPop {
       0% { transform: scale(1) rotate(0deg); }
       16% { transform: scale(0.88) rotate(-1.6deg); }
@@ -336,11 +323,6 @@
     @keyframes chipRingOutSoft {
       0% { inset: -2px; opacity: 0.85; }
       100% { inset: -9px; opacity: 0; }
-    }
-    @keyframes chipSpark {
-      0% { opacity: 0; transform: translate(0, 0) scale(calc(var(--s, 1) * 0.25)) rotate(0deg); }
-      18% { opacity: 1; transform: translate(calc(var(--dx) * 0.35), calc(var(--dy) * 0.35)) scale(var(--s, 1)) rotate(calc(var(--rot) * 0.4)); }
-      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(calc(var(--s, 1) * 0.35)) rotate(var(--rot)); }
     }
     .filter-tags.hidden, .validate-btn.hidden { display: none; }
     .validate-btn {
@@ -2095,7 +2077,6 @@ function playChipFx(tag, mode, opts) {
   const cls = mode === 'select' ? 'fx-select' : mode === 'deselect' ? 'fx-deselect' : 'fx-soft';
   tag.classList.remove('fx-select', 'fx-deselect', 'fx-soft');
   tag.style.animationDelay = '';
-  tag.querySelectorAll('.chip-spark').forEach(s => s.remove());
   clearTimeout(tag._fxTimer);
   if (reduced) return;
   void tag.offsetWidth; // relance les animations CSS
@@ -2106,51 +2087,6 @@ function playChipFx(tag, mode, opts) {
     tag.classList.remove(cls);
     tag.style.animationDelay = '';
   }, (mode === 'soft' ? 360 : 660) + delay);
-  if (mode !== 'soft' && (!opts || !opts.silent)) spawnChipSparks(tag, mode);
-}
-
-function spawnChipSparks(tag, mode) {
-  const w = tag.offsetWidth, h = tag.offsetHeight;
-  if (!w || !h) return;
-  const isSelect = mode === 'select';
-  // Étincelles lancées depuis le contour du bouton vers l'extérieur
-  const bursts = isSelect ? [
-    { x: w * 0.18, y: 0, dx: -15, dy: -17 },
-    { x: w * 0.5, y: 0, dx: 2, dy: -21 },
-    { x: w * 0.82, y: 0, dx: 16, dy: -16 },
-    { x: w, y: h * 0.5, dx: 21, dy: 0 },
-    { x: w * 0.8, y: h, dx: 15, dy: 17 },
-    { x: w * 0.5, y: h, dx: -2, dy: 20 },
-    { x: w * 0.2, y: h, dx: -16, dy: 16 },
-    { x: 0, y: h * 0.5, dx: -21, dy: 1 }
-  ] : [
-    { x: w * 0.25, y: 0, dx: -10, dy: -12 },
-    { x: w * 0.75, y: 0, dx: 10, dy: -12 },
-    { x: w, y: h * 0.5, dx: 15, dy: 2 },
-    { x: w * 0.75, y: h, dx: 10, dy: 12 },
-    { x: w * 0.25, y: h, dx: -10, dy: 12 },
-    { x: 0, y: h * 0.5, dx: -15, dy: -1 }
-  ];
-  const palette = isSelect
-    ? ['#eaf8ff', '#8fd8ff', '#5cc3ff', '#ffcf9a', '#ffa94d', '#ffffff']
-    : ['#ffcf9a', '#ffa94d', '#f08a2e', '#ffe6c9'];
-  bursts.forEach((b, i) => {
-    const spark = document.createElement('span');
-    spark.className = 'chip-spark';
-    spark.setAttribute('aria-hidden', 'true');
-    const jitter = 0.85 + Math.random() * 0.35;
-    const size = isSelect ? 0.75 + Math.random() * 0.5 : 0.55 + Math.random() * 0.3;
-    spark.style.left = b.x + 'px';
-    spark.style.top = b.y + 'px';
-    spark.style.setProperty('--dx', (b.dx * jitter).toFixed(1) + 'px');
-    spark.style.setProperty('--dy', (b.dy * jitter).toFixed(1) + 'px');
-    spark.style.setProperty('--rot', Math.round(Math.random() * 140 - 70) + 'deg');
-    spark.style.setProperty('--s', size.toFixed(2));
-    spark.style.setProperty('--c', palette[(i + Math.floor(Math.random() * 2)) % palette.length]);
-    spark.style.setProperty('--d', Math.round(i * 14) + 'ms');
-    tag.appendChild(spark);
-    setTimeout(() => spark.remove(), 950);
-  });
 }
 
 function onFilterClick(tag) {
