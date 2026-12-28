@@ -80,7 +80,7 @@
       min-height: 0;
       height: 100%;
       /* Laisse la place au bouton d'aide flottant en bas à droite */
-      padding-bottom: 68px;
+      padding-bottom: 56px;
       overflow-y: auto;
       overscroll-behavior: contain;
       touch-action: pan-y;
@@ -170,13 +170,17 @@
       text-align: center;
       padding: 6px 0;
       overflow: hidden;
-      max-height: 56px;
+      /* Ne doit jamais être comprimé quand l'accueil défile (sinon le titre est rogné) */
+      flex-shrink: 0;
+      /* Assez haut pour ne jamais rogner le titre (Orbitron a des métriques hautes sur iOS) */
+      max-height: 96px;
       transition: max-height 0.32s cubic-bezier(0.22, 0.8, 0.3, 1), padding 0.32s cubic-bezier(0.22, 0.8, 0.3, 1), opacity 0.24s ease, margin 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
     }
     header h1 {
       font-family: 'Orbitron', 'Avenir Next', 'Segoe UI', sans-serif;
       font-size: 2.1rem;
       font-weight: 900;
+      line-height: 1.15;
       letter-spacing: 0.12em;
       color: #eaf4ff;
       text-shadow: 0 2px 16px rgba(90,170,240,0.5), 0 1px 0 rgba(255,255,255,0.25);
@@ -1166,21 +1170,21 @@
     /* Bouton d'aide flottant : uniquement l'icône « ? », en bas à droite de l'écran */
     .home-help-btn {
       position: fixed;
-      right: max(16px, env(safe-area-inset-right, 0px));
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--browser-bottom, 0px));
+      right: max(14px, env(safe-area-inset-right, 0px));
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--browser-bottom, 0px));
       z-index: 60;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 52px;
-      height: 52px;
+      width: 42px;
+      height: 42px;
       margin: 0;
       padding: 0;
       border-radius: 50%;
       border: 1px solid rgba(200, 234, 255, 0.55);
       background: var(--veil-cool), linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
       color: #fff;
-      box-shadow: 0 8px 22px rgba(8, 34, 68, 0.45), 0 0 0 4px rgba(92, 195, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      box-shadow: 0 6px 16px rgba(8, 34, 68, 0.45), 0 0 0 3px rgba(92, 195, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.42);
       transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.2s ease;
       -webkit-tap-highlight-color: transparent;
     }
@@ -1193,17 +1197,17 @@
       border-radius: 50%;
       color: #fff;
       font-family: inherit;
-      font-size: 1.35rem;
+      font-size: 1.1rem;
       font-weight: 800;
       line-height: 1;
-      text-shadow: 0 1px 3px rgba(6, 32, 64, 0.5);
+      text-shadow: 0 1px 2px rgba(6, 32, 64, 0.5);
     }
     .home-help-btn:active { transform: scale(0.92); filter: brightness(0.95); }
     @media (hover: hover) and (pointer: fine) {
       .home-help-btn:hover {
         transform: translateY(-1px);
         filter: brightness(1.1);
-        box-shadow: 0 10px 26px rgba(8, 34, 68, 0.5), 0 0 0 4px rgba(92, 195, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.48);
+        box-shadow: 0 8px 20px rgba(8, 34, 68, 0.5), 0 0 0 3px rgba(92, 195, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.48);
       }
     }
     .tour-overlay {
