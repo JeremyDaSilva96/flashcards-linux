@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 cmp -s flashcards.html index.html || { echo "ERREUR : flashcards.html et index.html diffèrent (faire cp flashcards.html index.html)."; exit 1; }
-TMP="${TMPDIR:-/tmp}/pencard-check-$$.js"
+TMP="${TMPDIR:-/tmp}/pencards-check-$$.js"
 python3 - "$TMP" <<'PY'
 import re, sys
 s = open('flashcards.html', encoding='utf-8').read()

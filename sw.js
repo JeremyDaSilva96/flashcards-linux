@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pencard-v5';
+const CACHE_NAME = 'pencards-v5';
 const ASSETS = [
   './index.html',
   './manifest.json',
