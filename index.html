@@ -1073,6 +1073,173 @@
       header h1 { font-size: 1.7rem; letter-spacing: 0.1em; }
       .btn-action { width: 60px; height: 60px; font-size: 1.9rem; }
     }
+    /* Animation de création du paquet après l'appui sur Valider */
+    .deck-build {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+      /* Voile qui estompe l'accueil (catégories, Valider) pendant l'animation et
+         s'efface dans les 56 derniers pixels pour rejoindre l'aplat #122c46 du bas
+         de l'écran (zone de sécurité iOS) */
+      background:
+        radial-gradient(circle at 50% 45%, rgba(92, 195, 255, 0.16), transparent 48%),
+        linear-gradient(to bottom, rgba(4, 15, 28, 0.76) 0%, rgba(4, 15, 28, 0.76) calc(100% - 56px), rgba(4, 15, 28, 0) 100%);
+      opacity: 1;
+      transition: opacity 0.22s ease;
+    }
+    .deck-build.is-leaving { opacity: 0; pointer-events: none; }
+    .deck-build-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 0 20px;
+      transform: translateY(-4vh);
+    }
+    .deck-build-glow {
+      position: absolute;
+      left: 50%;
+      top: 66px;
+      width: 190px;
+      height: 190px;
+      margin: -95px 0 0 -95px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(92, 195, 255, 0.55) 0%, rgba(47, 143, 224, 0.2) 44%, rgba(47, 143, 224, 0) 70%);
+      opacity: 0;
+      animation: deckGlow 0.68s ease 0.34s both;
+    }
+    @keyframes deckGlow {
+      0% { opacity: 0; transform: scale(0.4); }
+      35% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.4); }
+    }
+    .deck-stack {
+      position: relative;
+      width: 96px;
+      height: 132px;
+      transform-origin: 50% 72%;
+      animation: deckStackSettle 0.56s cubic-bezier(0.22, 0.9, 0.3, 1.1) 0.4s both;
+    }
+    @keyframes deckStackSettle {
+      0% { transform: scale(1) rotate(0deg); }
+      35% { transform: scale(1.075) rotate(-2deg); }
+      68% { transform: scale(0.98) rotate(1.2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .deck-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      border: 1px solid rgba(169, 214, 255, 0.5);
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(8, 25, 45, 0.22) 100%),
+        linear-gradient(145deg, #3d9cf0 0%, #1f6fc0 52%, #123e75 100%);
+      box-shadow: 0 10px 24px rgba(4, 15, 34, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      will-change: transform, opacity;
+      animation: deckCardGather 0.46s cubic-bezier(0.2, 0.86, 0.3, 1.08) both;
+      animation-delay: var(--d, 0ms);
+    }
+    .deck-card::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(234, 248, 255, 0.28);
+      pointer-events: none;
+    }
+    .deck-card::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 26px;
+      height: 26px;
+      margin: -13px 0 0 -13px;
+      border-radius: 7px;
+      border: 2px solid rgba(234, 248, 255, 0.55);
+      background: linear-gradient(145deg, rgba(255, 207, 154, 0.4), rgba(255, 169, 77, 0.12));
+      box-shadow: 0 0 14px rgba(92, 195, 255, 0.4);
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    @keyframes deckCardGather {
+      0% {
+        opacity: 0;
+        transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)) scale(0.72);
+      }
+      18% { opacity: 1; }
+      72% {
+        opacity: 1;
+        transform: translate(0px, var(--ty, 0px)) rotate(var(--tr, 0deg)) scale(1.05);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(0px, var(--ty, 0px)) rotate(var(--tr, 0deg)) scale(1);
+      }
+    }
+    .deck-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .deck-sheen::after {
+      content: '';
+      position: absolute;
+      top: -30%;
+      bottom: -30%;
+      left: -60%;
+      width: 36%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+      transform: skewX(-18deg);
+      animation: deckSheen 0.5s ease 0.5s both;
+    }
+    @keyframes deckSheen {
+      0% { left: -60%; opacity: 0; }
+      25% { opacity: 1; }
+      100% { left: 130%; opacity: 0; }
+    }
+    .deck-build-label {
+      margin-top: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: #a9d6ff;
+      opacity: 0;
+      animation: deckLabelIn 0.4s cubic-bezier(0.22, 0.8, 0.3, 1) 0.32s both;
+    }
+    @keyframes deckLabelIn {
+      0% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .deck-build-count {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(169, 214, 255, 0.45);
+      background: rgba(92, 195, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(4, 15, 34, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      font-family: 'Orbitron', 'Avenir Next', 'Segoe UI', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #f2f8ff;
+      opacity: 0;
+      animation: deckCountIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.44s both;
+    }
+    @keyframes deckCountIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.72); }
+      65% { opacity: 1; transform: translateY(0) scale(1.08); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -1209,7 +1376,8 @@
     .home-help-btn:active { transform: scale(0.92); filter: brightness(0.95); }
     /* Pendant un voile modal (tutoriel, confirmation), le bouton d'aide derrière est masqué */
     body:has(.tour-overlay:not([hidden])) .home-help-btn,
-    body:has(.modal-overlay:not([hidden])) .home-help-btn { visibility: hidden; }
+    body:has(.modal-overlay:not([hidden])) .home-help-btn,
+    body:has(.deck-build) .home-help-btn { visibility: hidden; }
     @media (hover: hover) and (pointer: fine) {
       .home-help-btn:hover {
         transform: translateY(-1px);
@@ -2149,10 +2317,14 @@ function onFilterClick(tag) {
   syncValidateButton();
 }
 
+function getSelectedPool() {
+  // Une carte déjà maîtrisée n'est jamais rejouée : le paquet ne contient que les cartes restant à apprendre
+  return CARDS.filter(c => (selectAll || selectedFilters.has(c.cat)) && !learned.has(cardKey(c)));
+}
+
 function generateCards() {
   if (!selectAll && selectedFilters.size === 0) return;
-  // Une carte déjà maîtrisée n'est jamais rejouée : le paquet ne contient que les cartes restant à apprendre
-  const pool = CARDS.filter(c => (selectAll || selectedFilters.has(c.cat)) && !learned.has(cardKey(c)));
+  const pool = getSelectedPool();
   const notice = document.getElementById('home-notice');
   if (pool.length === 0) {
     if (notice) {
@@ -3734,22 +3906,67 @@ btnReset.addEventListener('click', (e) => {
   openConfirmModal();
 });
 btnHome.addEventListener('click', blurTarget(goHome));
-// Valider : petite animation d'appui, puis lancement du paquet à la fin de l'animation
+// Valider : animation d'appui puis petite animation de « création du paquet » avant le lancement
 let validateLaunching = false;
 const VALIDATE_ANIM_MS = 360;
+const DECK_BUILD_DELAY_MS = 110;
+const DECK_BUILD_HOLD_MS = 660;
+const DECK_BUILD_FADE_MS = 220;
+
+function playDeckBuild(count) {
+  const old = document.querySelector('.deck-build');
+  if (old) old.remove();
+  const layer = document.createElement('div');
+  layer.className = 'deck-build';
+  layer.id = 'deck-build';
+  layer.setAttribute('aria-hidden', 'true');
+  // 7 cartes étalées en éventail qui viennent s'empiler au centre
+  const fan = [
+    { x: -82, y: 30, r: -24 },
+    { x: 78, y: 36, r: 21 },
+    { x: -56, y: -36, r: -15 },
+    { x: 58, y: -44, r: 16 },
+    { x: -26, y: 58, r: -9 },
+    { x: 32, y: 52, r: 10 },
+    { x: 10, y: -62, r: 7 }
+  ];
+  const cards = fan.map((f, i) => {
+    const ty = -(i * 1.4).toFixed(1);
+    const tr = (i - 3) * 0.8;
+    const sheen = i === fan.length - 1 ? '<span class="deck-sheen"></span>' : '';
+    return `<span class="deck-card" style="z-index:${i + 1};--fx:${f.x}px;--fy:${f.y}px;--fr:${f.r}deg;--ty:${ty}px;--tr:${tr}deg;--d:${i * 24}ms">${sheen}</span>`;
+  }).join('');
+  layer.innerHTML = `
+    <div class="deck-build-stage">
+      <span class="deck-build-glow"></span>
+      <div class="deck-stack">${cards}</div>
+      <div class="deck-build-label">Création du paquet</div>
+      <div class="deck-build-count">${count} carte${count > 1 ? 's' : ''}</div>
+    </div>
+  `;
+  document.body.appendChild(layer);
+  setTimeout(() => layer.classList.add('is-leaving'), DECK_BUILD_HOLD_MS);
+  setTimeout(() => layer.remove(), DECK_BUILD_HOLD_MS + DECK_BUILD_FADE_MS + 60);
+}
+
 function onValidatePress() {
   if (validateLaunching) return;
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (reduced) { generateCards(); return; }
+  const pool = getSelectedPool();
+  // Rien à jouer : generateCards affiche le message d'information sans animation
+  if (reduced || pool.length === 0) { generateCards(); return; }
   validateLaunching = true;
   btnValidateFilters.classList.remove('pulse');
   void btnValidateFilters.offsetWidth;
   btnValidateFilters.classList.add('pulse');
   setTimeout(() => {
-    validateLaunching = false;
     btnValidateFilters.classList.remove('pulse');
+    playDeckBuild(pool.length);
+  }, DECK_BUILD_DELAY_MS);
+  setTimeout(() => {
+    validateLaunching = false;
     generateCards();
-  }, VALIDATE_ANIM_MS);
+  }, DECK_BUILD_DELAY_MS + DECK_BUILD_HOLD_MS);
 }
 btnValidateFilters.addEventListener('click', onValidatePress);
 
