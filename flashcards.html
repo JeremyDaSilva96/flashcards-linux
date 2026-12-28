@@ -223,6 +223,8 @@
       justify-content: center;
     }
     .filter-tag {
+      position: relative;
+      isolation: isolate;
       min-height: 44px;
       padding: 10px 16px;
       background: rgba(255, 255, 255, 0.1);
@@ -233,17 +235,106 @@
       font-size: 0.85rem;
       line-height: 1.2;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s, box-shadow 0.25s, text-shadow 0.2s;
       -webkit-tap-highlight-color: transparent;
     }
-    .filter-tag.selected {
-      border-color: #5aa9e6;
-      background: #2e7bc0;
-      color: white;
+    /* Remplissage dégradé bleu qui apparaît en fondu quand la catégorie est sélectionnée */
+    .filter-tag::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #5cc3ff 0%, #2f8fe0 48%, #1b5fae 100%);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      z-index: -1;
+      pointer-events: none;
     }
+    .filter-tag.selected {
+      border-color: #7cc9ff;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(6, 32, 64, 0.5);
+      box-shadow: 0 4px 16px rgba(47, 143, 224, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    .filter-tag.selected::before { opacity: 1; }
     @media (hover: hover) and (pointer: fine) {
       .filter-tag:hover { border-color: rgba(169, 214, 255, 0.7); }
-      .filter-tag.selected:hover { border-color: #5aa9e6; }
+      .filter-tag.selected:hover { border-color: #a5dcff; }
+    }
+    /* Sélection « jeu vidéo » : compression, rebond, onde de choc et étincelles */
+    #filter-tags .filter-tag.fx-select {
+      z-index: 2;
+      animation: chipSelectPop 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+    }
+    #filter-tags .filter-tag.fx-select::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 20px;
+      border: 2px solid #bfe9ff;
+      pointer-events: none;
+      animation: chipRingOut 0.5s ease-out both;
+    }
+    #filter-tags .filter-tag.fx-deselect {
+      z-index: 2;
+      animation: chipDeselectPop 0.34s ease both;
+    }
+    #filter-tags .filter-tag.fx-deselect::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 20px;
+      border: 2px solid #ffb562;
+      pointer-events: none;
+      animation: chipRingOutSoft 0.42s ease-out both;
+    }
+    #filter-tags .filter-tag.fx-soft {
+      animation: chipSoftPop 0.34s ease both;
+    }
+    .chip-spark {
+      position: absolute;
+      z-index: 3;
+      width: 9px;
+      height: 9px;
+      margin: -4.5px 0 0 -4.5px;
+      background: var(--c, #8fd8ff);
+      clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+      pointer-events: none;
+      opacity: 0;
+      animation: chipSpark 0.58s cubic-bezier(0.16, 0.72, 0.3, 1) both;
+      animation-delay: var(--d, 0ms);
+    }
+    @keyframes chipSelectPop {
+      0% { transform: scale(1) rotate(0deg); }
+      16% { transform: scale(0.88) rotate(-1.6deg); }
+      46% { transform: scale(1.15) rotate(1.4deg); }
+      68% { transform: scale(0.97) rotate(-0.5deg); }
+      84% { transform: scale(1.035) rotate(0.2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes chipDeselectPop {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.92); }
+      70% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+    @keyframes chipSoftPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.93); }
+      100% { transform: scale(1); }
+    }
+    @keyframes chipRingOut {
+      0% { inset: -2px; opacity: 0.95; }
+      100% { inset: -13px; opacity: 0; }
+    }
+    @keyframes chipRingOutSoft {
+      0% { inset: -2px; opacity: 0.85; }
+      100% { inset: -9px; opacity: 0; }
+    }
+    @keyframes chipSpark {
+      0% { opacity: 0; transform: translate(0, 0) scale(calc(var(--s, 1) * 0.25)) rotate(0deg); }
+      18% { opacity: 1; transform: translate(calc(var(--dx) * 0.35), calc(var(--dy) * 0.35)) scale(var(--s, 1)) rotate(calc(var(--rot) * 0.4)); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(calc(var(--s, 1) * 0.35)) rotate(var(--rot)); }
     }
     .filter-tags.hidden, .validate-btn.hidden { display: none; }
     .validate-btn {
@@ -1961,31 +2052,7 @@ const btnHome = document.getElementById('btn-home');
 
 const categories = [...new Set(CARDS.map(c => c.cat))];
 
-function renderFilters() {
-  filterTags.classList.toggle('hidden', started);
-  filterTags.innerHTML = `
-    <button type="button" class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all" aria-pressed="${selectAll}">Toutes</button>
-    ${categories.map(cat => {
-      const selected = selectedFilters.has(cat);
-      return `<button type="button" class="filter-tag ${selected ? 'selected' : ''}" data-filter="${escapeHtml(cat)}" aria-pressed="${selected}">${escapeHtml(cat)}</button>`;
-    }).join('')}
-  `;
-  filterTags.querySelectorAll('.filter-tag').forEach(tag => {
-    tag.addEventListener('click', () => {
-      const f = tag.dataset.filter;
-      if (f === 'all') {
-        selectAll = !selectAll;
-        selectedFilters.clear();
-      } else {
-        selectAll = false;
-        if (selectedFilters.has(f)) selectedFilters.delete(f);
-        else selectedFilters.add(f);
-      }
-      const notice = document.getElementById('home-notice');
-      if (notice) { notice.hidden = true; notice.textContent = ''; }
-      renderFilters();
-    });
-  });
+function syncValidateButton() {
   btnValidateFilters.classList.toggle('hidden', started);
   const hasSelection = selectAll || selectedFilters.size > 0;
   btnValidateFilters.disabled = !hasSelection;
@@ -1997,6 +2064,117 @@ function renderFilters() {
   } else {
     btnValidateFilters.classList.remove('pulse');
   }
+}
+
+function renderFilters() {
+  filterTags.classList.toggle('hidden', started);
+  filterTags.innerHTML = `
+    <button type="button" class="filter-tag ${selectAll ? 'selected' : ''}" data-filter="all" aria-pressed="${selectAll}">Toutes</button>
+    ${categories.map(cat => {
+      const selected = selectedFilters.has(cat);
+      return `<button type="button" class="filter-tag ${selected ? 'selected' : ''}" data-filter="${escapeHtml(cat)}" aria-pressed="${selected}">${escapeHtml(cat)}</button>`;
+    }).join('')}
+  `;
+  filterTags.querySelectorAll('.filter-tag').forEach(tag => {
+    tag.addEventListener('click', () => onFilterClick(tag));
+  });
+  syncValidateButton();
+}
+
+// Animation « jeu vidéo » quand on sélectionne / désélectionne une catégorie
+function playChipFx(tag, mode, opts) {
+  const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const cls = mode === 'select' ? 'fx-select' : mode === 'deselect' ? 'fx-deselect' : 'fx-soft';
+  tag.classList.remove('fx-select', 'fx-deselect', 'fx-soft');
+  tag.style.animationDelay = '';
+  tag.querySelectorAll('.chip-spark').forEach(s => s.remove());
+  clearTimeout(tag._fxTimer);
+  if (reduced) return;
+  void tag.offsetWidth; // relance les animations CSS
+  tag.classList.add(cls);
+  const delay = (opts && opts.delay) || 0;
+  if (delay) tag.style.animationDelay = delay + 'ms';
+  tag._fxTimer = setTimeout(() => {
+    tag.classList.remove(cls);
+    tag.style.animationDelay = '';
+  }, (mode === 'soft' ? 360 : 660) + delay);
+  if (mode !== 'soft' && (!opts || !opts.silent)) spawnChipSparks(tag, mode);
+}
+
+function spawnChipSparks(tag, mode) {
+  const w = tag.offsetWidth, h = tag.offsetHeight;
+  if (!w || !h) return;
+  const isSelect = mode === 'select';
+  // Étincelles lancées depuis le contour du bouton vers l'extérieur
+  const bursts = isSelect ? [
+    { x: w * 0.18, y: 0, dx: -15, dy: -17 },
+    { x: w * 0.5, y: 0, dx: 2, dy: -21 },
+    { x: w * 0.82, y: 0, dx: 16, dy: -16 },
+    { x: w, y: h * 0.5, dx: 21, dy: 0 },
+    { x: w * 0.8, y: h, dx: 15, dy: 17 },
+    { x: w * 0.5, y: h, dx: -2, dy: 20 },
+    { x: w * 0.2, y: h, dx: -16, dy: 16 },
+    { x: 0, y: h * 0.5, dx: -21, dy: 1 }
+  ] : [
+    { x: w * 0.25, y: 0, dx: -10, dy: -12 },
+    { x: w * 0.75, y: 0, dx: 10, dy: -12 },
+    { x: w, y: h * 0.5, dx: 15, dy: 2 },
+    { x: w * 0.75, y: h, dx: 10, dy: 12 },
+    { x: w * 0.25, y: h, dx: -10, dy: 12 },
+    { x: 0, y: h * 0.5, dx: -15, dy: -1 }
+  ];
+  const palette = isSelect
+    ? ['#eaf8ff', '#8fd8ff', '#5cc3ff', '#ffcf9a', '#ffa94d', '#ffffff']
+    : ['#ffcf9a', '#ffa94d', '#f08a2e', '#ffe6c9'];
+  bursts.forEach((b, i) => {
+    const spark = document.createElement('span');
+    spark.className = 'chip-spark';
+    spark.setAttribute('aria-hidden', 'true');
+    const jitter = 0.85 + Math.random() * 0.35;
+    const size = isSelect ? 0.75 + Math.random() * 0.5 : 0.55 + Math.random() * 0.3;
+    spark.style.left = b.x + 'px';
+    spark.style.top = b.y + 'px';
+    spark.style.setProperty('--dx', (b.dx * jitter).toFixed(1) + 'px');
+    spark.style.setProperty('--dy', (b.dy * jitter).toFixed(1) + 'px');
+    spark.style.setProperty('--rot', Math.round(Math.random() * 140 - 70) + 'deg');
+    spark.style.setProperty('--s', size.toFixed(2));
+    spark.style.setProperty('--c', palette[(i + Math.floor(Math.random() * 2)) % palette.length]);
+    spark.style.setProperty('--d', Math.round(i * 14) + 'ms');
+    tag.appendChild(spark);
+    setTimeout(() => spark.remove(), 950);
+  });
+}
+
+function onFilterClick(tag) {
+  const hadFocus = document.activeElement === tag;
+  const f = tag.dataset.filter;
+  const prevStates = new Map();
+  filterTags.querySelectorAll('.filter-tag').forEach(t => prevStates.set(t.dataset.filter, t.classList.contains('selected')));
+  if (f === 'all') {
+    selectAll = !selectAll;
+    selectedFilters.clear();
+  } else {
+    selectAll = false;
+    if (selectedFilters.has(f)) selectedFilters.delete(f);
+    else selectedFilters.add(f);
+  }
+  const notice = document.getElementById('home-notice');
+  if (notice) { notice.hidden = true; notice.textContent = ''; }
+  // Mise à jour en place (sans reconstruire les boutons) pour jouer les animations
+  let softIndex = 0;
+  filterTags.querySelectorAll('.filter-tag').forEach(t => {
+    const key = t.dataset.filter;
+    const sel = key === 'all' ? selectAll : selectedFilters.has(key);
+    const changed = prevStates.get(key) !== sel;
+    t.classList.toggle('selected', sel);
+    t.setAttribute('aria-pressed', String(sel));
+    if (!changed) return;
+    if (key === f) playChipFx(t, sel ? 'select' : 'deselect');
+    else if (sel) playChipFx(t, 'select', { silent: true, delay: softIndex++ * 30 });
+    else playChipFx(t, 'soft', { delay: softIndex++ * 30 });
+  });
+  if (hadFocus) tag.focus({ preventScroll: true });
+  syncValidateButton();
 }
 
 function generateCards() {
