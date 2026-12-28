@@ -1599,7 +1599,7 @@
     </div>
   </div>
 
-  <div class="command-suggestions" id="command-suggestions" role="listbox" aria-label="Suggestions de commandes"></div>
+  <div class="command-suggestions" id="command-suggestions" role="listbox" aria-label="Suggestions de commandes, options et chemins"></div>
   <button type="button" class="suggestion-confirm" id="suggestion-confirm">Valider</button>
   <div class="modal-overlay" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" hidden>
     <div class="modal-card">
@@ -2319,12 +2319,12 @@ const COMMAND_SUGGESTIONS = (() => {
     '--help', '--version', '--verbose', '--quiet', '--force', '--recursive', '--output'
   ];
   const extraPaths = [
-    '/etc/passwd', '/etc/shadow', '/etc/hosts', '/etc/group', '/var/log/syslog',
-    '/var/log/auth.log', '/var/www/', '/var/www/html/', '/bin/bash', '/bin/sh',
-    '~/.ssh/id_rsa', '~/Documents/sshkey.private', '127.0.0.1', 'localhost',
-    '2>/dev/null', 'data.txt', 'data.bin', 'tokens.txt', 'adresses.txt', 'backup.pdf',
-    'exploit.sh', 'script.py', 'sshkey.private', 'secret/binary_data.bin',
-    'secret/encoded.b64', 'bandit14@bandit.labs.overthewire.org'
+    '/etc/passwd', '/etc/shadow', '/etc/hosts', '/etc/group',
+    '/var/log/syslog', '/var/log/auth.log', '/var/www/', '/var/www/html/', '/bin/bash',
+    '/bin/sh', '/dev/null', '/tmp/', '~/.ssh/id_rsa', '~/Documents/sshkey.private',
+    '127.0.0.1', 'localhost', '2>/dev/null', 'data.txt', 'data.bin', 'tokens.txt',
+    'adresses.txt', 'backup.pdf', 'exploit.sh', 'script.py', 'sshkey.private',
+    'secret/binary_data.bin', 'secret/encoded.b64', 'bandit14@bandit.labs.overthewire.org'
   ];
   const freq = new Map();
   const kinds = new Map(); // 0 = commande, 1 = option, 2 = chemin/fichier
@@ -2333,24 +2333,69 @@ const COMMAND_SUGGESTIONS = (() => {
     if (!kinds.has(word) || kind < kinds.get(word)) kinds.set(word, kind);
     freq.set(word, (freq.get(word) || 0) + 1);
   };
+  const cleanToken = raw => raw
+    .replace(/^[("'`]+/, '')
+    .replace(/[)"',;]+$/, '');
+  // Reconnaît chemins absolus/relatifs, fichiers avec extension, motifs, URL, hôte:port
+  const isPathToken = tok => {
+    if (!tok || tok.length <= 1) return false;
+    if (/^--?[A-Za-z0-9]/.test(tok)) return false;
+    if (/^\.[A-Za-z0-9]+$/.test(tok) || /^\.+$/.test(tok)) return false;
+    if (tok.includes('/')) return true;
+    if (/^(?:localhost|\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/.test(tok)) return true;
+    return /^[A-Za-z0-9_*@.+~-]+\.[A-Za-z0-9_-]{1,12}$/.test(tok);
+  };
+  const addPathsFromQuestion = text => {
+    const spans = text.match(/`([^`]+)`/g) || [];
+    spans.forEach(span => {
+      span.replace(/`/g, '').split(/\s+/).forEach(raw => {
+        const tok = cleanToken(raw);
+        if (isPathToken(tok)) add(tok, 2);
+      });
+    });
+  };
+  const bareDirCommands = new Set(['mkdir', 'rmdir', 'cd', 'rm', 'touch']);
   extraCommands.forEach(w => add(w, 0));
   extraFlags.forEach(w => add(w, 1));
   extraPaths.forEach(w => add(w, 2));
   CARDS.forEach(card => {
+    addPathsFromQuestion(card.q);
     const segments = card.a.match(/`([^`]+)`/g) || [];
     segments.forEach(seg => {
       seg.replace(/`/g, '').split('\n').forEach(line => {
         const clean = line.replace(/\s+#.*$/, '').trim();
         if (!clean) return;
+        let lastWord = '';
         clean.split(/\s+/).forEach((raw, i) => {
-          const tok = raw.replace(/^[("']+/, '').replace(/[)"',;]+$/, '');
+          if (/^(\||&&|;|\|\|)$/.test(raw)) { lastWord = ''; return; }
+          // Option avec valeur collée : --include="*.txt", --sort=-%mem
+          const optVal = raw.match(/^(--?[A-Za-z0-9][A-Za-z0-9-]*)=(.+)$/);
+          if (optVal) {
+            add(optVal[1], 1);
+            const val = cleanToken(optVal[2]);
+            if (isPathToken(val)) add(val, 2);
+            lastWord = optVal[1];
+            return;
+          }
+          const tok = cleanToken(raw);
           if (!tok) return;
           if (/^--?[A-Za-z0-9][A-Za-z0-9-]*$/.test(tok)) {
             add(tok, 1);
-          } else if (/^[a-z][a-z0-9._-]*$/.test(tok)) {
-            if (i === 0 || /^[a-z]+_[a-z_]+$/.test(tok)) add(tok, 0);
-          } else if (/^[~./][^\s]*$/.test(tok) && tok.length > 1 && !/^\.+$/.test(tok)) {
+            return;
+          }
+          if (isPathToken(tok)) {
             add(tok, 2);
+            lastWord = tok;
+            return;
+          }
+          if (/^[a-z][a-z0-9._-]*$/.test(tok)) {
+            if (i === 0 || /^[a-z]+_[a-z_]+$/.test(tok)) {
+              add(tok, 0);
+            } else if (bareDirCommands.has(lastWord) && /^[A-Za-z0-9_~][A-Za-z0-9_.~-]*$/.test(tok)) {
+              // Dossier sans extension ni slash : mkdir recon, rm -rf recon…
+              add(tok, 2);
+            }
+            lastWord = tok;
           }
         });
       });
@@ -2531,10 +2576,14 @@ function renderCommandSuggestions() {
   const kindLabel = { 0: 'commande', 1: 'option', 2: 'chemin' };
   const token = suggestionState.token;
   const itemsHtml = suggestionState.items.map((item, i) => {
-    const rest = item.word.slice(token.length);
+    // La partie saisie est surlignée, qu'elle soit en début de chemin ou dans le nom du fichier
+    const hitStart = item.matchStart || 0;
+    const before = item.word.slice(0, hitStart);
+    const hit = item.word.slice(hitStart, hitStart + token.length);
+    const after = item.word.slice(hitStart + token.length);
     const active = i === suggestionState.active;
     return `<button type="button" class="suggestion-item${active ? ' active' : ''}" data-index="${i}" id="suggestion-opt-${i}" role="option" aria-selected="${active}">
-      <span class="suggestion-word"><span class="suggestion-prefix">${escapeHtml(token)}</span>${escapeHtml(rest)}</span>
+      <span class="suggestion-word">${escapeHtml(before)}<span class="suggestion-prefix">${escapeHtml(hit)}</span>${escapeHtml(after)}</span>
       <span class="suggestion-kind">${kindLabel[item.kind] || ''}</span>
     </button>`;
   }).join('');
@@ -2564,6 +2613,38 @@ function renderCommandSuggestions() {
   }
 }
 
+function findCommandSuggestions(token, expectsCommand) {
+  const lower = token.toLowerCase();
+  const isFlag = lower.startsWith('-');
+  const canBaseMatch = !isFlag && !lower.includes('/') && !/^[~.]/.test(lower);
+  const prefixMatches = [];
+  const baseMatches = [];
+  for (const item of COMMAND_SUGGESTIONS) {
+    const w = item.word;
+    if (w.length <= token.length) continue;
+    if (isFlag && item.kind !== 1) continue;
+    if (!isFlag) {
+      if (item.kind === 1) continue;
+      // En position d'argument (cat pa…), on propose des chemins et non des commandes
+      if (item.kind === 0 && !expectsCommand) continue;
+    }
+    const wl = w.toLowerCase();
+    if (wl.startsWith(lower)) {
+      prefixMatches.push({ word: w, kind: item.kind, matchStart: 0 });
+      continue;
+    }
+    // Complétion par nom de fichier : taper « cibles » propose « recon/cibles.txt »
+    if (canBaseMatch && item.kind === 2) {
+      const slash = w.lastIndexOf('/');
+      if (slash < 0) continue;
+      if (w.slice(slash + 1).toLowerCase().startsWith(lower)) {
+        baseMatches.push({ word: w, kind: item.kind, matchStart: slash + 1 });
+      }
+    }
+  }
+  return prefixMatches.concat(baseMatches).slice(0, 6);
+}
+
 function updateCommandSuggestions() {
   const ta = document.getElementById('answer-input');
   const box = document.getElementById('command-suggestions');
@@ -2574,19 +2655,15 @@ function updateCommandSuggestions() {
   const match = before.match(/([^\s]*)$/);
   const token = match ? match[1] : '';
   if (!token) { hideCommandSuggestions(); return; }
-  const lower = token.toLowerCase();
-  const items = [];
-  for (const item of COMMAND_SUGGESTIONS) {
-    const w = item.word;
-    if (w.length <= token.length) continue;
-    if (!w.toLowerCase().startsWith(lower)) continue;
-    if (lower.startsWith('-') && item.kind !== 1) continue;
-    if (!lower.startsWith('-') && item.kind === 1) continue;
-    items.push(item);
-    if (items.length >= 6) break;
-  }
+  const tokenStart = pos - token.length;
+  // Position de commande : début de ligne ou après |, &&, ;, sudo, xargs…
+  const segment = before.slice(0, tokenStart).split(/[\n;|&]/).pop();
+  const prevWords = segment.trim() ? segment.trim().split(/\s+/) : [];
+  const lastPrev = prevWords[prevWords.length - 1] || '';
+  const expectsCommand = prevWords.length === 0 || /^(?:sudo|doas|xargs|env|time|nohup|watch|command|exec)$/.test(lastPrev);
+  const items = findCommandSuggestions(token, expectsCommand);
   if (!items.length) { hideCommandSuggestions(); return; }
-  suggestionState = { items, start: pos - token.length, end: pos, active: 0, token };
+  suggestionState = { items, start: tokenStart, end: pos, active: 0, token };
   renderCommandSuggestions();
 }
 
@@ -2596,7 +2673,8 @@ function applyCommandSuggestion(word) {
   const { start, end } = suggestionState;
   const value = ta.value;
   const after = value.slice(end);
-  const needsSpace = !/^\s/.test(after);
+  // Pas d'espace après un dossier terminé par « / » : on enchaîne le segment suivant
+  const needsSpace = !/^\s/.test(after) && !word.endsWith('/');
   const insertion = word + (needsSpace ? ' ' : '');
   const caret = start + insertion.length;
   ta.focus();
@@ -3043,7 +3121,7 @@ const TOUR_STEPS = [
   },
   {
     title: 'Écris ta réponse',
-    desc: "Tape ta commande dans la carte. Les suggestions s'affichent pendant la saisie : touche-en une ou valide-la avec le bouton Valider.",
+    desc: "Tape ta commande dans la carte. Les suggestions de commandes, d'options et de chemins s'affichent pendant la saisie : touche-en une ou valide-la avec le bouton Valider.",
     visual: `<div class="ts ts-typing" aria-hidden="true">
       <div class="ts-input"><span class="ts-typed">ls -l</span><span class="ts-caret"></span></div>
       <div class="ts-suggest">
